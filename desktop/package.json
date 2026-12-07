@@ -1,0 +1,66 @@
+{
+  "name": "kova-desktop",
+  "version": "1.0.0",
+  "description": "KOVA Windows Desktop Application with uv sidecar & OTA updater",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "pack:dir": "electron-builder --win --dir",
+    "dist": "electron-builder --win nsis"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.thepilab.kova",
+    "productName": "KOVA",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js"
+    ],
+    "extraResources": [
+      {
+        "from": "../backend/kova_core",
+        "to": "kova_app/backend/kova_core"
+      },
+      {
+        "from": "../backend/pyproject.toml",
+        "to": "kova_app/backend/pyproject.toml"
+      },
+      {
+        "from": "../backend/uv.lock",
+        "to": "kova_app/backend/uv.lock"
+      },
+      {
+        "from": "../frontend/dist",
+        "to": "kova_app/frontend/dist"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "publisherName": "THE PI LAB",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "thepilab",
+        "repo": "kova-releases"
+      }
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Node / Electron / Frontend build
+node_modules/
+frontend/dist/
+desktop/dist/
+*.tsbuildinfo
+
+# Local runtime state / secrets
+*.db
+*.db-wal
+*.db-shm
+.env
+license.key
+
+# Graphify ephemeral cache/state (keep graph.json, GRAPH_REPORT.md, graph.html)
+graphify-out/.graphify_*
+graphify-out/cache/
+graphify-out/stat-index.json
