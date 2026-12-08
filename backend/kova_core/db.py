@@ -7,7 +7,7 @@ import io
 import json
 import os
 import sqlite3
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +21,25 @@ KOVA_SUBDIRS = (
     "backups",
 )
 
+DEFAULT_ICP_CONFIG: dict[str, Any] = {
+    "target_roles": ["VP of Engineering", "CTO", "Head of Platform"],
+    "target_industries": ["B2B SaaS", "FinTech", "DevTools"],
+    "min_employees": 25,
+    "max_employees": 250,
+    "geographies": ["United States", "United Kingdom"],
+    "exclusion_domains": ["competitors.com", "gmail.com"],
+    "voice_tone": "Direct, peer-to-peer, evidence-first, under 85 words.",
+    "onboarding_completed": False,
+}
+
+DEFAULT_ALERTS_CONFIG: dict[str, Any] = {
+    "desktop_toasts": True,
+    "email_on_session_expiry": True,
+    "email_on_bounce_spike": True,
+    "morning_digest_email": False,
+    "alert_email": "",
+}
+
 DEFAULT_SETTINGS: dict[str, str] = {
     "linkedin_mode": "RESEARCH_ONLY",
     "limit_preset": "FREE_DEFAULT",
@@ -28,6 +47,15 @@ DEFAULT_SETTINGS: dict[str, str] = {
     "smtp_daily_domain_cap": "25",
     "imap_poll_minutes": "15",
     "use_composio": "false",
+    "composio_connected": "false",
+    "composio_email": "",
+    "smtp_configured": "false",
+    "smtp_host": "",
+    "smtp_username": "",
+    "linkedin_connected": "false",
+    "linkedin_account_label": "",
+    "icp_config": json.dumps(DEFAULT_ICP_CONFIG),
+    "alerts_config": json.dumps(DEFAULT_ALERTS_CONFIG),
 }
 
 SCHEMA_SQL = """
@@ -120,17 +148,12 @@ def _seed_demo_lead(conn: sqlite3.Connection) -> None:
     count = conn.execute("SELECT COUNT(*) FROM leads").fetchone()[0]
     if count > 0:
         return
-    now = utc_now_iso()
-    conn.execute(
-        """
-        INSERT INTO leads (
-            id, full_name, title, tenure, location, linkedin_url, recent_activity,
-            company_name, company_domain, company_size, website_summary,
-            signal_source, proof_hook, osint_pattern,
-            email, email_status, is_catch_all, verified_by, sender_dns_health,
-            icp_score, stage, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """,
+    now_dt = datetime.now(timezone.utc).replace(microsecond=0)
+    now = now_dt.isoformat()
+    d2 = (now_dt - timedelta(days=2)).isoformat()
+    d4 = (now_dt - timedelta(days=4)).isoformat()
+
+    seed_leads = [
         (
             "kova_ld_20261207_0042",
             "David Morales",
@@ -143,19 +166,107 @@ def _seed_demo_lead(conn: sqlite3.Connection) -> None:
             "finstacksystems.com",
             "51-200",
             "Automated reconciliation platform for mid-market CFO teams (Series A)",
-            "JobSpy (Indeed)",
+            "Hiring Radar",
             "2 Senior React + Python Engineer openings posted 3 days ago",
-            "first.last@finstacksystems.com (confirmed via theHarvester P0 + Obscura)",
+            "first.last@finstacksystems.com",
             "david.morales@finstacksystems.com",
             "VERIFIED",
             0,
-            "reacher_smtp",
-            "PASS (checkdmarc SPF + DMARC)",
+            "mailbox_verifier",
+            "PASS (SPF + DMARC)",
             92,
             "DRAFT_READY",
             now,
             now,
         ),
+        (
+            "kova_ld_20261207_0043",
+            "Sarah Chen",
+            "Head of Platform",
+            "2 yr 3 mos",
+            "San Francisco, CA",
+            "https://www.linkedin.com/in/sarah-chen-platform",
+            "Shared scaling notes on cloud observability and SRE hiring",
+            "VantaScale Cloud",
+            "vantascale.io",
+            "100-250",
+            "Enterprise cloud compliance and infrastructure monitoring suite",
+            "Hiring Radar",
+            "Opened 4 Senior SRE and DevOps roles this week",
+            "first.last@vantascale.io",
+            "sarah.chen@vantascale.io",
+            "VERIFIED",
+            0,
+            "mailbox_verifier",
+            "PASS (SPF + DMARC)",
+            96,
+            "REPLIED",
+            d2,
+            now,
+        ),
+        (
+            "kova_ld_20261207_0044",
+            "Marcus Vance",
+            "VP Infrastructure",
+            "3 yr 1 mo",
+            "New York, NY",
+            "https://www.linkedin.com/in/marcus-vance-infra",
+            "Commented on latency bottlenecks in real-time payment ledgers",
+            "LedgerEdge Corp",
+            "ledgeredge.com",
+            "51-200",
+            "Real-time treasury settlement APIs for B2B marketplaces",
+            "Hiring Radar",
+            "Series B expansion + hiring Backend Staff Engineers",
+            "m.vance@ledgeredge.com",
+            "m.vance@ledgeredge.com",
+            "VERIFIED",
+            0,
+            "mailbox_verifier",
+            "PASS (SPF + DMARC)",
+            88,
+            "SENT",
+            d4,
+            d2,
+        ),
+        (
+            "kova_ld_20261207_0045",
+            "Elena Rostova",
+            "CTO",
+            "4 yr 0 mos",
+            "London, UK",
+            "https://www.linkedin.com/in/elena-rostova-cto",
+            "Posted engineering roadmap for Q1 developer tooling launch",
+            "Relay Cloud",
+            "relaycloud.io",
+            "25-100",
+            "Edge compute orchestration for distributed engineering teams",
+            "CSV Import",
+            "Hiring 3 Full-Stack Engineers for enterprise rollout",
+            "first@relaycloud.io",
+            "elena@relaycloud.io",
+            "VERIFIED",
+            0,
+            "mailbox_verifier",
+            "PASS (SPF + DMARC)",
+            94,
+            "VERIFIED",
+            d2,
+            d2,
+        ),
+    ]
+
+    conn.executemany(
+        """
+        INSERT INTO leads (
+            id, full_name, title, tenure, location, linkedin_url, recent_activity,
+            company_name, company_domain, company_size, website_summary,
+            signal_source, proof_hook, osint_pattern,
+            email, email_status, is_catch_all, verified_by, sender_dns_health,
+            icp_score, stage, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        seed_leads,
     )
     conn.execute(
         """
@@ -179,6 +290,14 @@ def _seed_demo_lead(conn: sqlite3.Connection) -> None:
             "PENDING_HUMAN_APPROVAL",
             now,
         ),
+    )
+    conn.executemany(
+        "INSERT INTO events (lead_id, event_type, detail, created_at) VALUES (?, ?, ?, ?)",
+        [
+            ("kova_ld_20261207_0043", "AUTO_STOP_TRIGGERED", json.dumps({"reason": "IMAP_REPLY_DETECTED", "note": "Interested in Thursday 2 PM call"}), now),
+            ("kova_ld_20261207_0044", "EMAIL_SENT", json.dumps({"to": "m.vance@ledgeredge.com"}), d2),
+            ("kova_ld_20261207_0042", "SIGNAL_INGESTED", json.dumps({"source": "Hiring Radar"}), now),
+        ],
     )
 
 

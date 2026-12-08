@@ -1,12 +1,14 @@
-"""Signal ingestion, isolated enrichment (Obscura / theHarvester Py3.14), DNS audit, and honest email verification."""
+"""Signal ingestion, isolated enrichment (Obscura / agent-browser / theHarvester Py3.14), DNS audit, and honest email verification."""
 
 from __future__ import annotations
 
 import csv
 import io
+import ipaddress
 import json
 import os
 import re
+import shutil
 import socket
 import subprocess
 import uuid
@@ -24,10 +26,35 @@ from .humanizer import sanitize_untrusted_text
 
 EMAIL_RE = re.compile(r"^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$")
 TEXT_EMAIL_RE = re.compile(r"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}")
+HOSTNAME_RE = re.compile(r"^(?=.{1,253}$)(?!-)(?:[a-zA-Z0-9](?:[a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$")
 DISPOSABLE_DOMAINS = frozenset(
     {"mailinator.com", "guerrillamail.com", "tempmail.com", "10minutemail.com", "yopmail.com", "trashmail.com"}
 )
 ROLE_LOCAL_PARTS = frozenset({"info", "support", "sales", "admin", "contact", "hello", "careers", "jobs", "noreply"})
+
+
+def _validate_public_domain(domain: str) -> str:
+    """Strictly validate a public FQDN to block SSRF private IPs and CLI argument injection."""
+    raw = (domain or "").strip().lower()
+    if not raw:
+        raise ValueError("Domain must be non-empty.")
+    raw = re.sub(r"^https?://", "", raw)
+    host = raw.split("/", 1)[0].split("?", 1)[0].split("#", 1)[0].split(":", 1)[0].strip()
+    if not host or host.startswith("-") or any(c.isspace() for c in host):
+        raise ValueError(f"Invalid or unsafe domain/argument: '{domain}'")
+    if host in {"localhost", "localhost.localdomain"} or host.endswith(".local") or host.endswith(".internal"):
+        raise ValueError(f"SSRF blocked: private/local hostname '{host}' is not allowed.")
+    try:
+        ip = ipaddress.ip_address(host)
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_reserved:
+            raise ValueError(f"SSRF blocked: non-public IP '{host}' is not allowed.")
+        raise ValueError(f"Direct IP target '{host}' is not allowed; provide a public domain name.")
+    except ValueError as exc:
+        if "SSRF blocked" in str(exc) or "Direct IP target" in str(exc):
+            raise
+    if not HOSTNAME_RE.match(host):
+        raise ValueError(f"Invalid public domain format: '{host}'")
+    return host
 
 
 def _find_bin(name: str, kova_home: Path | str | None = None) -> Path | None:
@@ -36,7 +63,8 @@ def _find_bin(name: str, kova_home: Path | str | None = None) -> Path | None:
         path = root / "bin" / candidate_name
         if path.is_file():
             return path
-    return None
+    which_path = shutil.which(name)
+    return Path(which_path) if which_path else None
 
 
 def fetch_jobspy_signals(
@@ -51,7 +79,7 @@ def fetch_jobspy_signals(
         site_name=sites,
         search_term=search_term,
         location=location,
-        results_wanted=results_wanted,
+        results_wanted=max(1, min(int(results_wanted), 100)),
     )
     if df is None or getattr(df, "empty", True):
         return []
@@ -78,7 +106,7 @@ def fetch_jobspy_signals(
 
 
 def upsert_signal_lead(kova_home: Path | str | None, data: dict[str, Any]) -> str:
-    """Insert or update a lead/signal record inside kova.db and log an event."""
+    """Insert or update a lead/signal record inside kova.db without dropping enriched fields."""
     now = utc_now_iso()
     lead_id = data.get("id") or f"kova_ld_{uuid.uuid4().hex[:12]}"
     with get_conn(kova_home) as conn:
@@ -94,13 +122,21 @@ def upsert_signal_lead(kova_home: Path | str | None, data: dict[str, Any]) -> st
             ON CONFLICT(id) DO UPDATE SET
                 full_name=excluded.full_name,
                 title=excluded.title,
+                tenure=excluded.tenure,
+                location=excluded.location,
+                linkedin_url=excluded.linkedin_url,
+                recent_activity=excluded.recent_activity,
                 company_name=excluded.company_name,
                 company_domain=excluded.company_domain,
+                company_size=excluded.company_size,
                 website_summary=excluded.website_summary,
                 proof_hook=excluded.proof_hook,
+                osint_pattern=excluded.osint_pattern,
                 email=excluded.email,
                 email_status=excluded.email_status,
+                is_catch_all=excluded.is_catch_all,
                 verified_by=excluded.verified_by,
+                sender_dns_health=excluded.sender_dns_health,
                 icp_score=excluded.icp_score,
                 stage=excluded.stage,
                 updated_at=excluded.updated_at
@@ -140,62 +176,126 @@ def upsert_signal_lead(kova_home: Path | str | None, data: dict[str, Any]) -> st
 
 
 def import_csv_leads(kova_home: Path | str | None, csv_text: str) -> dict[str, Any]:
-    """Import CSV prospect rows into kova.db safely."""
+    """Import CSV prospect rows into kova.db safely with email/(name+company) deduplication."""
     reader = csv.DictReader(io.StringIO(csv_text.strip()))
     imported_ids: list[str] = []
+    updated_count = 0
     for row in reader:
         norm = {k.strip().lower(): (v or "").strip() for k, v in row.items() if k}
         full_name = norm.get("full_name") or norm.get("name") or ""
         company = norm.get("company_name") or norm.get("company") or ""
+        email = norm.get("email", "").lower()
         if not full_name and not company:
             continue
-        lead_id = upsert_signal_lead(
-            kova_home,
-            {
-                "full_name": full_name or "Unknown Contact",
-                "title": norm.get("title", ""),
-                "company_name": company,
-                "company_domain": norm.get("company_domain") or norm.get("domain") or "",
-                "email": norm.get("email", ""),
-                "linkedin_url": norm.get("linkedin_url") or norm.get("linkedin") or "",
-                "proof_hook": norm.get("proof_hook") or norm.get("signal") or "Imported prospect list",
-                "signal_source": "CSV Import",
-                "icp_score": int(norm["icp_score"]) if norm.get("icp_score", "").isdigit() else 75,
-            },
-        )
+
+        existing_id: str | None = None
+        existing_row: dict[str, Any] = {}
+        with get_conn(kova_home) as conn:
+            found = None
+            if email:
+                found = conn.execute("SELECT * FROM leads WHERE lower(email) = ? LIMIT 1", (email,)).fetchone()
+            if found is None and full_name and company:
+                found = conn.execute(
+                    "SELECT * FROM leads WHERE lower(full_name) = ? AND lower(company_name) = ? LIMIT 1",
+                    (full_name.lower(), company.lower()),
+                ).fetchone()
+            if found is not None:
+                existing_id = found["id"]
+                existing_row = dict(found)
+
+        payload: dict[str, Any] = {
+            **existing_row,
+            "full_name": full_name or existing_row.get("full_name") or "Unknown Contact",
+            "title": norm.get("title") or existing_row.get("title", ""),
+            "company_name": company or existing_row.get("company_name", ""),
+            "company_domain": norm.get("company_domain") or norm.get("domain") or existing_row.get("company_domain", ""),
+            "email": email or existing_row.get("email", ""),
+            "linkedin_url": norm.get("linkedin_url") or norm.get("linkedin") or existing_row.get("linkedin_url", ""),
+            "proof_hook": norm.get("proof_hook") or norm.get("signal") or existing_row.get("proof_hook") or "Imported prospect list",
+            "signal_source": existing_row.get("signal_source") or "CSV Import",
+            "icp_score": int(norm["icp_score"]) if norm.get("icp_score", "").isdigit() else int(existing_row.get("icp_score", 75)),
+        }
+        if existing_id:
+            payload["id"] = existing_id
+            updated_count += 1
+
+        lead_id = upsert_signal_lead(kova_home, payload)
         imported_ids.append(lead_id)
-    return {"imported_count": len(imported_ids), "lead_ids": imported_ids}
+    return {
+        "imported_count": len(imported_ids) - updated_count,
+        "updated_count": updated_count,
+        "total_processed": len(imported_ids),
+        "lead_ids": imported_ids,
+    }
 
 
 def enrich_company(domain: str, kova_home: Path | str | None = None) -> dict[str, Any]:
-    """Fetch company site via ~/.kova/bin/obscura if installed, else httpx + untrusted sanitizer."""
-    clean_domain = re.sub(r"^https?://", "", domain.strip()).split("/")[0]
+    """2-Tier web enrichment: Obscura fetch (Tier-1) -> agent-browser (Tier-2) -> httpx fallback, SSRF-guarded."""
+    try:
+        clean_domain = _validate_public_domain(domain)
+    except ValueError as exc:
+        return {
+            "domain": domain,
+            "engine": "blocked",
+            "ok": False,
+            "error": str(exc),
+            "summary": "",
+            "emails_found": [],
+            "injection_flags": [],
+        }
+
     url = f"https://{clean_domain}"
     obscura_bin = _find_bin("obscura", kova_home)
-    raw_html = ""
+    agent_browser_bin = _find_bin("agent-browser", kova_home)
+    raw_content = ""
     engine = "httpx_bs4"
 
+    # Tier 1: Obscura Rust headless browser (`obscura fetch <url> --stealth --dump markdown`)
     if obscura_bin:
         try:
             proc = subprocess.run(
-                [str(obscura_bin), "--stealth", url],
+                [str(obscura_bin), "fetch", url, "--stealth", "--dump", "markdown"],
                 capture_output=True,
                 text=True,
                 timeout=15,
                 check=False,
             )
             if proc.returncode == 0 and proc.stdout.strip():
-                raw_html = proc.stdout
+                raw_content = proc.stdout
                 engine = "obscura_bin"
         except Exception:
             pass
 
-    if not raw_html:
+    # Tier 2: vercel-labs/agent-browser fallback for heavy JS SPAs
+    if not raw_content and agent_browser_bin:
+        try:
+            subprocess.run(
+                [str(agent_browser_bin), "--session", "kova-web", "open", url],
+                capture_output=True,
+                text=True,
+                timeout=20,
+                check=False,
+            )
+            snap = subprocess.run(
+                [str(agent_browser_bin), "--session", "kova-web", "snapshot", "-c", "-u"],
+                capture_output=True,
+                text=True,
+                timeout=15,
+                check=False,
+            )
+            if snap.returncode == 0 and snap.stdout.strip():
+                raw_content = snap.stdout
+                engine = "agent_browser_fallback"
+        except Exception:
+            pass
+
+    # Tier 3: Lightweight httpx fallback
+    if not raw_content:
         try:
             with httpx.Client(follow_redirects=True, timeout=8.0, headers={"User-Agent": "KOVA-Local/1.0"}) as client:
                 resp = client.get(url)
                 resp.raise_for_status()
-                raw_html = resp.text
+                raw_content = resp.text
         except Exception as exc:
             return {
                 "domain": clean_domain,
@@ -207,11 +307,11 @@ def enrich_company(domain: str, kova_home: Path | str | None = None) -> dict[str
                 "injection_flags": [],
             }
 
-    sanitized = sanitize_untrusted_text(raw_html, max_chars=2500)
-    emails = sorted(set(TEXT_EMAIL_RE.findall(raw_html)))[:10]
+    sanitized = sanitize_untrusted_text(raw_content, max_chars=2500)
+    emails = sorted(set(TEXT_EMAIL_RE.findall(raw_content)))[:10]
     title_text = ""
-    if "<title" in raw_html.lower():
-        soup = BeautifulSoup(raw_html, "html.parser")
+    if "<title" in raw_content.lower():
+        soup = BeautifulSoup(raw_content, "html.parser")
         if soup.title and soup.title.string:
             title_text = soup.title.string.strip()
 
@@ -242,7 +342,11 @@ def _find_theharvester_py314(kova_home: Path | str | None = None) -> Path | None
 
 def run_theharvester_p0(domain: str, kova_home: Path | str | None = None) -> dict[str, Any]:
     """Run GPL-2.0 theHarvester strictly as an isolated Python 3.14 subprocess (zero Python import)."""
-    clean_domain = re.sub(r"^https?://", "", domain.strip()).split("/")[0]
+    try:
+        clean_domain = _validate_public_domain(domain)
+    except ValueError as exc:
+        return {"available": False, "status": "INVALID_DOMAIN", "domain": domain, "emails": [], "error": str(exc)}
+
     exe = _find_theharvester_py314(kova_home)
     if not exe:
         return {"available": False, "status": "NOT_INSTALLED", "domain": clean_domain, "emails": []}
@@ -267,7 +371,7 @@ def run_theharvester_p0(domain: str, kova_home: Path | str | None = None) -> dic
 
 def audit_sender_dns(domain: str) -> dict[str, Any]:
     """Run checkdmarc SPF, DMARC, and MX pre-flight check on a sender domain."""
-    clean_domain = re.sub(r"^https?://", "", domain.strip()).split("/")[0]
+    clean_domain = _validate_public_domain(domain)
     raw = checkdmarc.check_domains([clean_domain], check_mx_tls=False, timeout=4.0)
     entry = raw[0] if isinstance(raw, list) and raw else raw
     if not isinstance(entry, dict):
@@ -315,7 +419,7 @@ def _resolve_mx(domain: str) -> list[str]:
 
 def verify_email_honest(email: str, kova_home: Path | str | None = None) -> dict[str, Any]:
     """Verify email via Reacher CLI/HTTP when reachable; never fake SMTP pass when Port 25 is blocked."""
-    addr = email.strip().lower()
+    addr = (email or "").strip().lower()
     if not EMAIL_RE.match(addr):
         return {"email": addr, "email_status": "INVALID_SYNTAX", "is_catch_all": False, "verified_by": "syntax_check"}
 
@@ -376,7 +480,6 @@ def verify_email_honest(email: str, kova_home: Path | str | None = None) -> dict
         return {"email": addr, "email_status": "NO_MX_RECORD", "is_catch_all": False, "verified_by": "dns_mx"}
 
     port25_open = _check_port25(mx_hosts[0])
-    # Honest status: never report full SMTP mailbox verification when Port 25 is blocked.
     return {
         "email": addr,
         "email_status": "MX_SYNTAX_ONLY",

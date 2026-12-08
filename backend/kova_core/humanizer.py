@@ -39,7 +39,24 @@ BANNED_SLOP_PHRASES: tuple[str, ...] = (
     "dear sir/madam",
 )
 
-ZERO_WIDTH_RE = re.compile(r"[\u200b-\u200f\u202a-\u202e\ufeff]")
+SLOP_REPLACEMENTS: tuple[tuple[str, str], ...] = (
+    (r"(i\s+)?hope\s+this\s+(email\s+)?finds\s+you\s+well[\.,!\s]*", ""),
+    (r"(i\s+)?hope\s+you\s+are\s+doing\s+well[\.,!\s]*", ""),
+    (r"to\s+whom\s+it\s+may\s+concern[\.,:\s]*", ""),
+    (r"dear\s+sir/madam[\.,:\s]*", ""),
+    (r"\bdelve\s+into\b", "look closely at"),
+    (r"\bsynergy\b", "fit"),
+    (r"\bgame[-\s]changer\b", "practical upgrade"),
+    (r"\brevolutionize\b", "improve"),
+    (r"\bsupercharge\b", "speed up"),
+    (r"\bcutting-edge\b", "modern"),
+    (r"\bleverage\s+our\b", "use our"),
+    (r"\bcircle\s+back\b", "follow up"),
+    (r"\btouch\s+base\b", "check in"),
+    (r"\bexcited\s+to\s+reach\s+out\b", "reaching out"),
+)
+
+ZERO_WIDTH_RE = re.compile(r"[\u200b-\u200f\u202a-\u202e\ufeff\u00ad]")
 HTML_OR_PIXEL_RE = re.compile(r"(<img\b|<script\b|1x1|utm_[a-z]+=)", re.I)
 
 
@@ -76,10 +93,16 @@ def sanitize_untrusted_text(raw_content: str, max_chars: int = 4000) -> dict[str
 
 def detect_slop(body: str, subject: str = "") -> dict[str, Any]:
     """Deterministic anti-slop gate returning 0-100 human_score and matched flags."""
-    combined = f"{subject}\n{body}".strip()
+    clean_subj = ZERO_WIDTH_RE.sub("", subject or "")
+    clean_body = ZERO_WIDTH_RE.sub("", body or "")
+    combined = f"{clean_subj}\n{clean_body}".strip()
     lower = combined.lower()
     score = 100
     flags: list[str] = []
+
+    if ZERO_WIDTH_RE.search(f"{subject or ''}{body or ''}"):
+        flags.append("zero_width_obfuscation")
+        score -= 15
 
     for phrase in BANNED_SLOP_PHRASES:
         if phrase in lower:
@@ -100,7 +123,7 @@ def detect_slop(body: str, subject: str = "") -> dict[str, Any]:
         flags.append(f"excess_exclamation:{exclamations}")
         score -= 6 * (exclamations - 1)
 
-    word_count = len(body.split())
+    word_count = len(clean_body.split())
     if word_count > 140:
         flags.append(f"wordy:{word_count}_words")
         score -= 10
@@ -108,8 +131,7 @@ def detect_slop(body: str, subject: str = "") -> dict[str, Any]:
         flags.append("too_short")
         score -= 15
 
-    shouting = re.findall(r"\b[A-Z]{4,}\b", body)
-    # Ignore common legitimate acronyms (AI, SaaS, API, CFO, CTO, CEO, React, etc.)
+    shouting = re.findall(r"\b[A-Z]{4,}\b", clean_body)
     allowed_acronyms = {"API", "APIS", "SAAS", "B2B", "SMTP", "IMAP", "SPF", "DMARC", "HTML"}
     hype_caps = [w for w in shouting if w not in allowed_acronyms]
     if len(hype_caps) >= 3:
@@ -130,17 +152,12 @@ def detect_slop(body: str, subject: str = "") -> dict[str, Any]:
 def humanize_draft(subject: str, body: str) -> dict[str, Any]:
     """Deterministically clean common AI-slop artifacts and re-score."""
     before = detect_slop(body, subject)
-    clean_subj = re.sub(r"<[^>]+>", "", subject or "").strip()
-    clean_body = re.sub(r"<[^>]+>", "", body or "")
+    clean_subj = ZERO_WIDTH_RE.sub("", re.sub(r"<[^>]+>", "", subject or "")).strip()
+    clean_body = ZERO_WIDTH_RE.sub("", re.sub(r"<[^>]+>", "", body or ""))
     clean_body = re.sub(r"[?&]utm_[a-z_]+=[^\s&]+", "", clean_body, flags=re.I)
 
-    for opener in (
-        r"i hope this (email )?finds you well[\.,!\s]*",
-        r"hope you are doing well[\.,!\s]*",
-        r"to whom it may concern[\.,:\s]*",
-        r"dear sir/madam[\.,:\s]*",
-    ):
-        clean_body = re.sub(opener, "", clean_body, flags=re.I)
+    for pattern, repl in SLOP_REPLACEMENTS:
+        clean_body = re.sub(pattern, repl, clean_body, flags=re.I)
 
     # Keep at most 1 em-dash (first one); convert subsequent em-dashes to commas.
     parts = clean_body.split("—")

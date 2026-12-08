@@ -136,7 +136,7 @@ def test_fastapi_rest_and_mcp_endpoints(tmp_path: Path, monkeypatch: pytest.Monk
 
     leads = client.get("/api/leads")
     assert leads.status_code == 200
-    assert leads.json()["count"] == 1
+    assert leads.json()["count"] == 4
 
     # Humanizer check
     h = client.post("/api/humanizer/check", json={"subject": "Test", "body": "I hope this email finds you well. Quick synergy."})

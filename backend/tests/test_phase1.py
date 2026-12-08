@@ -51,7 +51,7 @@ def test_seed_idempotency_mcp_parity_and_csv(tmp_path: Path) -> None:
 
     with get_conn(tmp_path) as conn:
         leads = list_leads(conn)
-        assert len(leads) == 1
+        assert len(leads) == 4
         lead = get_lead(conn, "kova_ld_20261207_0042")
         assert lead is not None
         mcp = to_mcp_payload(lead)
@@ -69,9 +69,9 @@ def test_seed_idempotency_mcp_parity_and_csv(tmp_path: Path) -> None:
         csv_text = export_leads_csv(conn)
         rows = list(csv.reader(io.StringIO(csv_text)))
         assert rows[0] == ["Name", "Title & Company", "Email & Status", "ICP", "Buying Signal (Proof-Hook)", "Stage"]
-        assert rows[1][0] == "David Morales"
-        assert rows[1][3] == "92"
-        assert rows[1][5] == "DRAFT_READY"
+        assert any(r[0] == "David Morales" for r in rows[1:])
+        assert any(r[3] == "92" for r in rows[1:])
+        assert any(r[5] == "DRAFT_READY" for r in rows[1:])
 
 
 def test_ed25519_license_roundtrip_and_tamper(tmp_path: Path) -> None:

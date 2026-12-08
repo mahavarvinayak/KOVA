@@ -1,7 +1,7 @@
 {
   "name": "kova-desktop",
   "version": "1.0.0",
-  "description": "KOVA Windows Desktop Application with uv sidecar & OTA updater",
+  "description": "KOVA Local Desktop Application with uv sidecar & OTA updater",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -16,7 +16,7 @@
     "electron-builder": "^25.1.8"
   },
   "build": {
-    "appId": "com.thepilab.kova",
+    "appId": "com.kova.desktop",
     "productName": "KOVA",
     "directories": {
       "output": "dist"
@@ -47,7 +47,7 @@
       "target": [
         "nsis"
       ],
-      "publisherName": "THE PI LAB",
+      "publisherName": "KOVA",
       "signAndEditExecutable": false
     },
     "nsis": {
@@ -58,8 +58,8 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "thepilab",
-        "repo": "kova-releases"
+        "owner": "mahavarvinayak",
+        "repo": "KOVA"
       }
     ]
   }

@@ -1,3 +1,6 @@
+# IDE
+.vscode/
+
 # Python / uv
 .venv/
 __pycache__/
