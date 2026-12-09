@@ -28,6 +28,7 @@ from .connections import (
 )
 from .db import export_leads_csv, get_conn, get_lead, init_db, list_leads, resolve_kova_home, to_mcp_payload
 from .humanizer import detect_slop, humanize_draft
+from .runtime_bootstrap import get_local_runtime_status, provision_local_engines
 from .ops import create_backup_snapshot, get_hardware_id, get_license_status, require_license_if_enforced, save_license
 from .outreach import (
     approve_draft,
@@ -558,6 +559,16 @@ async def mcp_rpc(payload: dict[str, Any]) -> dict[str, Any]:
         return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32601, "message": f"Unsupported method: {method}"}}
 
     return {"jsonrpc": "2.0", "id": req_id, "result": result}
+
+
+@app.get("/api/runtime/status")
+def api_runtime_status():
+    return get_local_runtime_status(KOVA_HOME)
+
+
+@app.post("/api/runtime/provision")
+def api_runtime_provision(install_optional: bool = False):
+    return provision_local_engines(KOVA_HOME, install_optional=install_optional)
 
 
 FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
