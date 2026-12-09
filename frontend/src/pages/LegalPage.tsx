@@ -1,121 +1,100 @@
 import { useState } from "react";
+import { KineticHeading, RevealSection } from "../components/MotionPrimitives";
+import { SettingsLegalNotices } from "../components/WorkstationModals";
 
-const TABS = [
-  {
-    id: "eula",
-    label: "2-Seat Perpetual EULA",
-    title: "Two-Seat Perpetual Workstation License Agreement",
-    updated: "Effective December 2026",
-    sections: [
-      {
-        heading: "1. Perpetual grant of two local seats",
-        text: "Upon payment of the one-time $1,499 fee, KOVA grants you a non-exclusive, perpetual license to install and operate the software locally on up to two personal macOS or Windows computers owned or controlled by your team.",
-      },
-      {
-        heading: "2. Local execution restriction",
-        text: "KOVA is licensed strictly as a desktop workstation application. Reselling multi-tenant remote hosting or repackaging the installer binaries as a hosted cloud SaaS bureau is prohibited.",
-      },
-      {
-        heading: "3. Updates included",
-        text: "Perpetual licenses include signed maintenance updates and compatibility patches without mandatory recurring monthly renewal fees.",
-      },
-    ],
-  },
-  {
-    id: "terms",
-    label: "Terms of Service",
-    title: "Workstation Terms of Service",
-    updated: "Effective December 2026",
-    sections: [
-      {
-        heading: "1. Responsible outreach compliance",
-        text: "Operators remain solely responsible for honoring applicable regional email regulations, recipient opt-out requests, and platform terms when configuring outreach cadences.",
-      },
-      {
-        heading: "2. Local backups and data stewardship",
-        text: "Because KOVA stores zero prospect data on external vendor servers, maintaining off-machine encrypted backups of your local vault directory remains your responsibility.",
-      },
-    ],
-  },
-  {
-    id: "seats",
-    label: "Hardware Seat Transfer Policy",
-    title: "Hardware Seat Deactivation and Transfer Policy",
-    updated: "Effective December 2026",
-    sections: [
-      {
-        heading: "1. Two active machine slots",
-        text: "Each license key authorizes two hardware-bound workstation fingerprints simultaneously, such as one desktop tower and one portable laptop.",
-      },
-      {
-        heading: "2. Replacing a workstation",
-        text: "When upgrading your Mac or Windows PC, deactivate the retired seat inside Settings before re-activating on the new machine. Self-serve seat resets cover hardware replacements cleanly.",
-      },
-    ],
-  },
-  {
-    id: "oss",
-    label: "Open-Source Legal Notices",
-    title: "Third-Party Open-Source Component Notices",
-    updated: "Effective December 2026",
-    sections: [
-      {
-        heading: "1. Permissive ecosystem components",
-        text: "KOVA incorporates permissively licensed UI, 3D WebGL, cryptography, async networking, and desktop shell libraries distributed under MIT and Apache-2.0 licenses, whose copyright notices ship inside the application bundle.",
-      },
-      {
-        heading: "2. Isolated optional utilities",
-        text: "Any optional passive domain discovery utility subject to copyleft licensing runs exclusively as a cleanly separated CLI subprocess boundary and is never linked into proprietary desktop modules.",
-      },
-    ],
-  },
-] as const;
+type LegalTab = "eula" | "terms" | "transfer" | "notices";
+
+const TABS: Array<{ id: LegalTab; label: string }> = [
+  { id: "eula", label: "2-Seat Perpetual EULA" },
+  { id: "terms", label: "Terms of Service" },
+  { id: "transfer", label: "Hardware Seat Transfer Policy" },
+  { id: "notices", label: "Open-Source Legal Notices" },
+];
 
 export function LegalPage() {
-  const [activeTab, setActiveTab] = useState<(typeof TABS)[number]["id"]>("eula");
-  const current = TABS.find((t) => t.id === activeTab) || TABS[0];
+  const [tab, setTab] = useState<LegalTab>("eula");
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-12 space-y-8">
-      <div className="max-w-2xl space-y-3">
-        <div className="text-xs font-medium text-[#059669]">Legal and licensing</div>
-        <h1 className="font-display-glass font-semibold text-4xl tracking-[-0.03em] text-[#0F172A]">
-          Clear terms built for local desktop ownership
-        </h1>
+    <div className="mx-auto max-w-[1280px] px-5 sm:px-8 pt-10 pb-20 space-y-10">
+      <div className="border-b border-[#0B0F12]/10 pb-8 space-y-4">
+        <div className="font-mono-tech text-[12px] text-[#047857]">Licensing & Compliance</div>
+        <KineticHeading
+          lines={["Clear terms for", "perpetual desktop software"]}
+          className="font-display-tide text-[38px] sm:text-[50px] font-medium leading-[1.06] text-[#0B0F12]"
+        />
       </div>
 
-      {/* Liquid Glass Interactive Tabs */}
-      <div className="flex flex-wrap gap-2">
-        {TABS.map((tab) => (
+      <div className="flex flex-wrap gap-2 border-b border-[#0B0F12]/10 pb-4">
+        {TABS.map((t) => (
           <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`rounded-full px-4 py-2 text-xs font-medium transition-all cursor-pointer ${
-              activeTab === tab.id
-                ? "bg-[#0F172A] text-white"
-                : "liquid-glass-pill text-[#475569] hover:text-[#0F172A]"
+            key={t.id}
+            onClick={() => setTab(t.id)}
+            className={`rounded-full px-4 py-2 text-[13px] transition-colors cursor-pointer ${
+              tab === t.id
+                ? "bg-[#0B0F12] text-white font-medium"
+                : "bg-white/70 border border-[#0B0F12]/10 text-[#435058] hover:text-[#0B0F12]"
             }`}
           >
-            {tab.label}
+            {t.label}
           </button>
         ))}
       </div>
 
-      <div className="liquid-glass rounded-3xl p-8 space-y-6">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-900/8 pb-4">
-          <h2 className="font-display-glass font-semibold text-2xl text-[#0F172A]">{current.title}</h2>
-          <span className="font-mono-tech text-xs text-[#94A3B8]">{current.updated}</span>
-        </div>
+      <RevealSection key={tab} className="tide-glass rounded-[20px] border border-[#0B0F12]/10 p-7 sm:p-10 space-y-5">
+        {tab === "eula" && (
+          <div className="space-y-4 text-[14px] leading-relaxed text-[#435058] max-w-3xl">
+            <h2 className="font-display-tide text-[24px] font-medium text-[#0B0F12]">
+              2-Seat Perpetual End User License Agreement
+            </h2>
+            <p>
+              Upon payment of the one-time license fee ($1,499), you receive a perpetual, non-exclusive license to install and execute the KOVA Desktop Workstation on up to two (2) personal hardware devices owned or operated by the licensed seat holder.
+            </p>
+            <p>
+              Licenses are verified locally via signed Ed25519 keys. You retain unrestricted ownership over all locally captured signal records, vault snapshots, and exported files.
+            </p>
+          </div>
+        )}
 
-        <div className="space-y-6">
-          {current.sections.map((sec) => (
-            <div key={sec.heading} className="space-y-2">
-              <h3 className="font-medium text-sm text-[#0F172A]">{sec.heading}</h3>
-              <p className="text-sm text-[#475569] leading-relaxed">{sec.text}</p>
-            </div>
-          ))}
-        </div>
-      </div>
+        {tab === "terms" && (
+          <div className="space-y-4 text-[14px] leading-relaxed text-[#435058] max-w-3xl">
+            <h2 className="font-display-tide text-[24px] font-medium text-[#0B0F12]">
+              Terms of Local Workstation Operation
+            </h2>
+            <p>
+              KOVA executes locally inside your operating system environment and relies on your configured inbox and browser sessions. You remain responsible for complying with applicable commercial outreach regulations (including CAN-SPAM, GDPR, and regional privacy statutes) and mailbox rate limits.
+            </p>
+            <p>
+              Because KOVA stores no remote data, deleted local vaults cannot be recovered by our support team unless you maintain offline backups.
+            </p>
+          </div>
+        )}
+
+        {tab === "transfer" && (
+          <div className="space-y-4 text-[14px] leading-relaxed text-[#435058] max-w-3xl">
+            <h2 className="font-display-tide text-[24px] font-medium text-[#0B0F12]">
+              Hardware Seat Deactivation & Transfer Policy
+            </h2>
+            <p>
+              You may deactivate a seat inside Settings {"->"} License & Vault on an active workstation to release that hardware slot before migrating to a replacement laptop or desktop.
+            </p>
+            <p>
+              If hardware is lost or formatted prior to deactivation, present your original Ed25519 license receipt to issue a clean replacement hardware reset across your two allocated seats.
+            </p>
+          </div>
+        )}
+
+        {tab === "notices" && (
+          <div className="space-y-4">
+            <h2 className="font-display-tide text-[24px] font-medium text-[#0B0F12]">
+              Open-Source Legal Notices
+            </h2>
+            <p className="text-[14px] text-[#435058]">
+              Third-party libraries bundled inside the KOVA Desktop runtime remain licensed to their respective authors.
+            </p>
+            <SettingsLegalNotices defaultExpanded />
+          </div>
+        )}
+      </RevealSection>
     </div>
   );
 }

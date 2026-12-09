@@ -30,6 +30,12 @@ DEFAULT_ICP_CONFIG: dict[str, Any] = {
     "exclusion_domains": ["competitors.com", "gmail.com"],
     "voice_tone": "Direct, peer-to-peer, evidence-first, under 85 words.",
     "onboarding_completed": False,
+    "services": ["AI & Software Dev", "B2B Lead Gen"],
+    "primary_service": "Dedicated engineering and outbound acceleration pods",
+    "deal_value": "$10k–$25k",
+    "value_prop": "Ship senior full-stack squads within 72 hours during active hiring backlogs.",
+    "client_types": ["Funded Startups", "Mid-Market B2B"],
+    "buying_triggers": ["Hiring Spike", "Recent Funding"],
 }
 
 DEFAULT_ALERTS_CONFIG: dict[str, Any] = {

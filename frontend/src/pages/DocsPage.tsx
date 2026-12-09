@@ -1,95 +1,74 @@
-import { useState } from "react";
+import { KineticHeading, RevealSection } from "../components/MotionPrimitives";
 
 const QUICKSTART_STEPS = [
   {
-    num: "01",
-    title: "Install KOVA on macOS or Windows",
-    time: "45 seconds",
-    summary:
-      "Open the notarized .dmg on macOS or signed 64-bit .exe on Windows 11. KOVA initializes its self-contained runtime folder inside your user directory without modifying global system packages.",
-    snippet: "~/.kova/\n  vault/\n  profiles/\n  backups/\n  license.key",
+    step: "01",
+    title: "Install native workstation binary",
+    body: "Mount the signed macOS DMG or run the Windows x64 installer. On first launch KOVA creates an isolated local runtime directory inside your home folder.",
+    cmd: "kova --verify-home",
   },
   {
-    num: "02",
-    title: "Activate your 2-seat key",
-    time: "20 seconds",
-    summary:
-      "Paste your Ed25519 desktop key inside Settings. The key binds cryptographically to your current workstation hardware ID while reserving a second personal device seat for your backup laptop.",
-    snippet: "kova license status\nStatus: Active (Workstation Seat 1 of 2)\nVerification: Offline Ed25519",
+    step: "02",
+    title: "Activate hardware-bound 2-seat key",
+    body: "Paste your Ed25519 token into Step 2 of the onboarding wizard. The workstation binds Seat 1 to your current device fingerprint offline.",
+    cmd: "KOVA1.<payload>.<ed25519_sig>",
   },
   {
-    num: "03",
-    title: "Set offer and ideal customer profile",
-    time: "60 seconds",
-    summary:
-      "Define target job titles, hiring triggers, geographies, and sender DNS health. Connect your work mailbox via direct Port 587/993 or one-click OAuth and choose your LinkedIn daily pace.",
-    snippet: "LinkedIn Mode: Research Only (Read-Only Default)\nSender Health: SPF + DMARC Pass\nHuman Approval Outbox: Required",
+    step: "03",
+    title: "Define your service offer and ICP",
+    body: "Enter your core service line, typical contract range, target buyer roles, industries, and hiring or funding triggers to score every captured company.",
+    cmd: "POST /api/icp  ·  match threshold >= 80",
   },
   {
-    num: "04",
-    title: "Run quietly in menu bar mode",
-    time: "Daily workflow",
-    summary:
-      "Keep KOVA docked in your macOS menu bar or Windows system tray during work hours. Closing your laptop pauses outbound drips cleanly and resumes without duplicate sends when you return.",
-    snippet: "Drip Spacing: 4 to 12 minutes randomized\nReply Detection: Immediate auto-stop enabled",
+    step: "04",
+    title: "Enable silent Workday mode",
+    body: "Configure your active Mon–Fri hours and daily cap. KOVA sits quietly in your menu bar or system tray and pauses outreach automatically when your laptop sleeps.",
+    cmd: "POST /api/workday  ·  stop_on_reply=true",
   },
 ];
 
 export function DocsPage() {
-  const [selected, setSelected] = useState(0);
-  const current = QUICKSTART_STEPS[selected];
-
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-12 space-y-10">
-      <div className="max-w-2xl space-y-3">
-        <div className="text-xs font-medium text-[#059669]">3-minute quickstart</div>
-        <h1 className="font-display-glass font-semibold text-4xl tracking-[-0.03em] text-[#0F172A]">
-          From installer to verified outreach in four steps
-        </h1>
-        <p className="text-sm sm:text-base text-[#475569] leading-relaxed">
-          Everything you need to install, license, and run KOVA safely on your desktop.
+    <div className="mx-auto max-w-[1280px] px-5 sm:px-8 pt-10 pb-20 space-y-14">
+      <div className="border-b border-[#0B0F12]/10 pb-10 space-y-4">
+        <div className="font-mono-tech text-[12px] text-[#047857]">3-Minute Quickstart</div>
+        <KineticHeading
+          lines={["From install to verified", "first scan in four steps"]}
+          className="font-display-tide text-[40px] sm:text-[54px] font-medium leading-[1.04] text-[#0B0F12]"
+        />
+        <p className="text-[16px] text-[#435058] max-w-2xl leading-relaxed">
+          Everything runs over your local loopback service on port <code className="font-mono-tech">8742</code> with strict host isolation and human-reviewed sending.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-5 space-y-3">
-          {QUICKSTART_STEPS.map((st, idx) => (
-            <button
-              key={st.num}
-              onClick={() => setSelected(idx)}
-              className={`w-full text-left liquid-glass rounded-2xl p-4 transition-all cursor-pointer ${
-                selected === idx ? "ring-1 ring-[#059669]/45" : "opacity-80 hover:opacity-100"
-              }`}
-            >
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-mono-tech text-[#059669]">Step {st.num}</span>
-                <span className="font-mono-tech text-[#94A3B8]">{st.time}</span>
+      <div className="space-y-4">
+        {QUICKSTART_STEPS.map((item) => (
+          <RevealSection
+            key={item.step}
+            className="tide-glass rounded-[18px] border border-[#0B0F12]/10 p-7 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center"
+          >
+            <div className="lg:col-span-7 space-y-2">
+              <div className="flex items-center gap-3">
+                <span className="font-mono-tech text-[12px] rounded-md bg-[#0B0F12] text-white px-2.5 py-0.5">
+                  {item.step}
+                </span>
+                <h2 className="font-display-tide text-[21px] font-medium text-[#0B0F12]">{item.title}</h2>
               </div>
-              <div className="font-display-glass font-semibold text-sm text-[#0F172A] mt-1">
-                {st.title}
-              </div>
-            </button>
-          ))}
-        </div>
-
-        <div className="lg:col-span-7 liquid-glass rounded-3xl p-7 space-y-5">
-          <div className="flex items-center justify-between border-b border-slate-900/8 pb-4">
-            <div>
-              <div className="font-mono-tech text-xs text-[#059669]">Step {current.num}</div>
-              <h2 className="font-display-glass font-semibold text-2xl text-[#0F172A] mt-1">
-                {current.title}
-              </h2>
+              <p className="text-[14px] leading-relaxed text-[#435058]">{item.body}</p>
             </div>
-            <span className="font-mono-tech text-xs text-[#475569]">{current.time}</span>
-          </div>
-
-          <p className="text-sm text-[#475569] leading-relaxed">{current.summary}</p>
-
-          <pre className="rounded-2xl bg-white/70 border border-white/95 p-4 font-mono-tech text-xs text-[#0F172A] overflow-x-auto leading-relaxed">
-            {current.snippet}
-          </pre>
-        </div>
+            <div className="lg:col-span-5 rounded-[12px] border border-[#0B0F12]/10 bg-white/80 px-4 py-3 font-mono-tech text-[12px] text-[#047857] overflow-x-auto">
+              {item.cmd}
+            </div>
+          </RevealSection>
+        ))}
       </div>
+
+      <RevealSection className="tide-glass rounded-[18px] border border-[#0B0F12]/10 p-7 sm:p-8 space-y-3">
+        <h3 className="font-display-tide text-[20px] font-medium text-[#0B0F12]">Local AI assistant bridge (MCP)</h3>
+        <p className="text-[14px] text-[#435058] leading-relaxed max-w-3xl">
+          Connect Claude Desktop or Cursor directly to <code className="font-mono-tech">http://127.0.0.1:8742/mcp</code> to query verified contacts, inspect proof hooks, or run phrase checks safely inside your local machine without uploading lead data.
+        </p>
+      </RevealSection>
     </div>
   );
 }

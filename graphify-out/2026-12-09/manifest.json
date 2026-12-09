@@ -1,0 +1,290 @@
+{
+  "backend/build_nuitka.py": {
+    "mtime": 1796695450.0,
+    "seen": 1796821409.1127942,
+    "ast_hash": "1723a6e49a6de2fae284085f005b33ce",
+    "semantic_hash": ""
+  },
+  "backend/kova_core/__init__.py": {
+    "mtime": 1796689448.0,
+    "seen": 1796821409.112815,
+    "ast_hash": "d22340bf31573a70718e3186ae73c6b6",
+    "semantic_hash": ""
+  },
+  "backend/kova_core/analytics.py": {
+    "mtime": 1796695374.0,
+    "seen": 1796821409.112825,
+    "ast_hash": "da922c39875f9a470a3cfb7a40ad254e",
+    "semantic_hash": ""
+  },
+  "backend/kova_core/connections.py": {
+    "mtime": 1796695374.0,
+    "seen": 1796821409.112831,
+    "ast_hash": "69bbe4423f2bb81d075f0c44d10fbeb6",
+    "semantic_hash": ""
+  },
+  "backend/kova_core/db.py": {
+    "mtime": 1796820830.0495582,
+    "seen": 1796821409.1128366,
+    "ast_hash": "f7eed81c20b0b7e2500cfcc29e1088a3",
+    "semantic_hash": ""
+  },
+  "backend/kova_core/humanizer.py": {
+    "mtime": 1796689940.0,
+    "seen": 1796821409.1128411,
+    "ast_hash": "c35c6a020f77b2a1b7faff1b3239245d",
+    "semantic_hash": ""
+  },
+  "backend/kova_core/main.py": {
+    "mtime": 1796820831.3416455,
+    "seen": 1796821409.1128466,
+    "ast_hash": "3e7e46395521c34a6026711c93df5011",
+    "semantic_hash": ""
+  },
+  "backend/kova_core/ops.py": {
+    "mtime": 1796695450.0,
+    "seen": 1796821409.1128507,
+    "ast_hash": "35c9234dd6e32223ad76b601c193497b",
+    "semantic_hash": ""
+  },
+  "backend/kova_core/outreach.py": {
+    "mtime": 1796689986.0,
+    "seen": 1796821409.1128545,
+    "ast_hash": "24939068406d017da63acacaf36a3a5a",
+    "semantic_hash": ""
+  },
+  "backend/kova_core/pipeline.py": {
+    "mtime": 1796689954.0,
+    "seen": 1796821409.1128583,
+    "ast_hash": "33e2f855be966265ef08b6588491b294",
+    "semantic_hash": ""
+  },
+  "backend/kova_core/runtime_bootstrap.py": {
+    "mtime": 1796821316.6363378,
+    "seen": 1796821409.112862,
+    "ast_hash": "f17da555403f2c0ea4464e500fbb22dc",
+    "semantic_hash": ""
+  },
+  "backend/pyproject.toml": {
+    "mtime": 1796689448.0,
+    "seen": 1796821409.1128666,
+    "ast_hash": "455fb54a49ea94cbf831fc364c28a1b4",
+    "semantic_hash": ""
+  },
+  "backend/tests/test_audit_fixes.py": {
+    "mtime": 1796689448.0,
+    "seen": 1796821409.1128702,
+    "ast_hash": "670b400ea32a38a98de46637e47c85a8",
+    "semantic_hash": ""
+  },
+  "backend/tests/test_brutal_hardening.py": {
+    "mtime": 1796690030.0,
+    "seen": 1796821409.1128736,
+    "ast_hash": "d0584c789e884802a8468b48d908b34c",
+    "semantic_hash": ""
+  },
+  "backend/tests/test_phase1.py": {
+    "mtime": 1796695910.0,
+    "seen": 1796821409.112877,
+    "ast_hash": "4d3ab5189d64012028cc084fcbd0b822",
+    "semantic_hash": ""
+  },
+  "backend/tests/test_phase2.py": {
+    "mtime": 1796689448.0,
+    "seen": 1796821409.1128802,
+    "ast_hash": "4d8b672eeb4d509bfb9daff71c40a2cd",
+    "semantic_hash": ""
+  },
+  "backend/tests/test_phase3.py": {
+    "mtime": 1796695854.0,
+    "seen": 1796821409.1128836,
+    "ast_hash": "be57b358855ee92d2ba64c6336eccc45",
+    "semantic_hash": ""
+  },
+  "backend/tests/test_v2_features.py": {
+    "mtime": 1796695776.0,
+    "seen": 1796821409.1128867,
+    "ast_hash": "4490d5812631dd93a7bc5aa2ba1bb446",
+    "semantic_hash": ""
+  },
+  "backend/tests/test_workstation_api.py": {
+    "mtime": 1796821252.3513627,
+    "seen": 1796821409.11289,
+    "ast_hash": "a5a2ac9e173b45e60473c581d511de14",
+    "semantic_hash": ""
+  },
+  "desktop/main.js": {
+    "mtime": 1796820801.2156205,
+    "seen": 1796821409.1128936,
+    "ast_hash": "38ec65849310bd580906e487f6ea95d3",
+    "semantic_hash": ""
+  },
+  "desktop/package.json": {
+    "mtime": 1796690030.0,
+    "seen": 1796821409.112897,
+    "ast_hash": "b2b5151db11a66efc8199e867ecb994c",
+    "semantic_hash": ""
+  },
+  "desktop/preload.js": {
+    "mtime": 1796695746.0,
+    "seen": 1796821409.1129003,
+    "ast_hash": "01dbcf9e09ad5d1a4a0fd2fd62d31720",
+    "semantic_hash": ""
+  },
+  "desktop/scripts/apply-fuses.js": {
+    "mtime": 1796695746.0,
+    "seen": 1796821409.1129057,
+    "ast_hash": "8383bcd9f306d88d424224312d9c9a18",
+    "semantic_hash": ""
+  },
+  "frontend/package.json": {
+    "mtime": 1796820166.683998,
+    "seen": 1796821409.1129088,
+    "ast_hash": "ef83528e1ecf0234536fd2df8d26a884",
+    "semantic_hash": ""
+  },
+  "frontend/src/App.tsx": {
+    "mtime": 1796820283.9534872,
+    "seen": 1796821409.1129122,
+    "ast_hash": "e5cabe57068afa969d49a280f7d5d0b6",
+    "semantic_hash": ""
+  },
+  "frontend/src/api.ts": {
+    "mtime": 1796820832.6839936,
+    "seen": 1796821409.1129153,
+    "ast_hash": "aeeca867187546da7f768996db493661",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/ActivationModal.tsx": {
+    "mtime": 1796695608.0,
+    "seen": 1796821409.1129186,
+    "ast_hash": "9aef4d5d7a6ab874cc88d07a95d7eabd",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/CommandPalette.tsx": {
+    "mtime": 1796820910.3134975,
+    "seen": 1796821409.112922,
+    "ast_hash": "93ca5dc0a3fac77cb1d97338c4216564",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/ExplodedOpticalEngine.tsx": {
+    "mtime": 1796695508.0,
+    "seen": 1796821409.1129248,
+    "ast_hash": "8168ca7fa028f22068cc8e2123a4478c",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/MarketingLayout.tsx": {
+    "mtime": 1796820190.6603484,
+    "seen": 1796821409.1129282,
+    "ast_hash": "8bf1cabcfcefed2b7838c04ef6185b55",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/OnboardingWizard.tsx": {
+    "mtime": 1796820908.6842945,
+    "seen": 1796821409.1129317,
+    "ast_hash": "683b2f10efced44a368e3fbfdec9da98",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/RollingGlassSphere.tsx": {
+    "mtime": 1796820189.6944885,
+    "seen": 1796821409.1129355,
+    "ast_hash": "cbc3407b7b1cdd8bb27ab3cfb8a207c7",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/WorkstationCharts.tsx": {
+    "mtime": 1796820912.3625464,
+    "seen": 1796821409.1129391,
+    "ast_hash": "8d44e41e076a841af2e42e24d76fc1cb",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/WorkstationModals.tsx": {
+    "mtime": 1796820914.2098064,
+    "seen": 1796821409.1129422,
+    "ast_hash": "dfa9c48d0a6fcec14c85a2dd98e49587",
+    "semantic_hash": ""
+  },
+  "frontend/src/main.tsx": {
+    "mtime": 1796689448.0,
+    "seen": 1796821409.112946,
+    "ast_hash": "ae2027b2474919fdef27befe85dea50c",
+    "semantic_hash": ""
+  },
+  "frontend/src/pages/DashboardPage.tsx": {
+    "mtime": 1796821076.7618396,
+    "seen": 1796821409.1129496,
+    "ast_hash": "44aaa6b400a4562e33e8bdbc99da197d",
+    "semantic_hash": ""
+  },
+  "frontend/src/pages/DocsPage.tsx": {
+    "mtime": 1796820277.1615398,
+    "seen": 1796821409.1129525,
+    "ast_hash": "efba91ea994044bf7a9f77d562d587ae",
+    "semantic_hash": ""
+  },
+  "frontend/src/pages/DownloadPage.tsx": {
+    "mtime": 1796820246.1794062,
+    "seen": 1796821409.1129565,
+    "ast_hash": "6011f09357a052d460aeef0963bc4f57",
+    "semantic_hash": ""
+  },
+  "frontend/src/pages/LandingPage.tsx": {
+    "mtime": 1796820243.4272878,
+    "seen": 1796821409.1129594,
+    "ast_hash": "8c3958eadc008ddbd4728ec0ae23176f",
+    "semantic_hash": ""
+  },
+  "frontend/src/pages/LegalPage.tsx": {
+    "mtime": 1796820281.7397547,
+    "seen": 1796821409.1129627,
+    "ast_hash": "5a6b5d21c0b15057e505da1c00a0963c",
+    "semantic_hash": ""
+  },
+  "frontend/src/pages/PrivacyPage.tsx": {
+    "mtime": 1796820279.356614,
+    "seen": 1796821409.1129658,
+    "ast_hash": "654d5834fc1154bf43b3325137f7e50a",
+    "semantic_hash": ""
+  },
+  "frontend/src/pages/SecurityPage.tsx": {
+    "mtime": 1796820248.5228305,
+    "seen": 1796821409.112969,
+    "ast_hash": "676539ad2d75ef00ab140601946d5694",
+    "semantic_hash": ""
+  },
+  "frontend/tsconfig.json": {
+    "mtime": 1796689448.0,
+    "seen": 1796821409.1129723,
+    "ast_hash": "a8afc64abf25d76c98e8ab8d084eee55",
+    "semantic_hash": ""
+  },
+  "frontend/vite.config.ts": {
+    "mtime": 1796820785.882398,
+    "seen": 1796821409.112978,
+    "ast_hash": "8ab02d71240694fc152b0672d576b97b",
+    "semantic_hash": ""
+  },
+  "scripts/build_atomic_graph.py": {
+    "mtime": 1796753711.8907945,
+    "seen": 1796821409.112982,
+    "ast_hash": "495b345c8d27acace9d46610ca34fd47",
+    "semantic_hash": ""
+  },
+  "start_kova.ps1": {
+    "mtime": 1796820787.7890253,
+    "seen": 1796821409.112986,
+    "ast_hash": "dcc594ba7942df8ad84e755adb2256cb",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1796689448.0,
+    "seen": 1796821409.1129894,
+    "ast_hash": "b3bb1a2e7240e0e1cbc0787ffc92abf4",
+    "semantic_hash": ""
+  },
+  "frontend/index.html": {
+    "mtime": 1796820155.4100478,
+    "seen": 1796821409.1129925,
+    "ast_hash": "d3dfa2feb302e627463d4fe29a8c0cf8",
+    "semantic_hash": ""
+  }
+}

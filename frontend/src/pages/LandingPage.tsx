@@ -1,644 +1,609 @@
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import Lenis from "lenis";
-import { Check, Laptop, Lock, Mail, ShieldCheck, SlidersHorizontal } from "lucide-react";
-import { RollingGlassSphere, SphereTargetState } from "../components/RollingGlassSphere";
+import { Check, CheckCircle2, Lock, ShieldCheck, Terminal, X } from "lucide-react";
+import {
+  AsciiSignalMatrix,
+  KineticHeading,
+  RevealSection,
+  ScrollScrubStatement,
+} from "../components/MotionPrimitives";
 
 gsap.registerPlugin(ScrollTrigger);
 
-interface Props {
+interface LandingPageProps {
   onLaunchConsole: () => void;
   onNavigate: (to: string) => void;
 }
 
 const STAGES = [
   {
-    step: "01",
+    index: "01",
     title: "Detect hiring and funding triggers",
-    detail: "Monitors public role openings, leadership shifts, and expansion signals across target accounts on schedule.",
+    summary:
+      "Monitors public hiring velocity, technical team expansion, and fresh announcements directly from your local machine.",
+    detail: "Runs silently inside your desktop runtime on your schedule without remote scrapers.",
+    code: "trigger.scan(scope='icp_filters', mode='local')",
   },
   {
-    step: "02",
+    index: "02",
     title: "Verify MX and live inbox reachability",
-    detail: "Validates DNS records, sender health, and mailbox deliverability before any prospect enters your active queue.",
+    summary:
+      "Checks domain MX records, SPF/DMARC posture, and real mailbox availability before a contact enters your queue.",
+    detail: "Quarantines catch-all domains automatically so your primary sender reputation stays intact.",
+    code: "dns.probe(mx=True, spf=True, bounce_shield=True)",
   },
   {
-    step: "03",
-    title: "Store in AES-256 local vault",
-    detail: "Every company profile, proof hook, and draft lives encrypted on your own SSD inside your user folder.",
+    index: "03",
+    title: "Seal in AES-256 local vault",
+    summary:
+      "Every signal, contact record, and reply thread stays encrypted on your own SSD rather than a third-party database.",
+    detail: "Portable encrypted vault snapshots let you back up or transfer between your two licensed machines.",
+    code: "vault.commit(cipher='AES-256-GCM', host='127.0.0.1')",
   },
   {
-    step: "04",
-    title: "Send human-paced plain text with auto-stop on reply",
-    detail: "Dispatches spaced plain-text threads through your own inbox and halts follow-ups the moment a reply arrives.",
+    index: "04",
+    title: "Send plain text with reply auto-stop",
+    summary:
+      "Human-reviewed outreach runs at randomized workday pacing through your own inbox and stops immediately on any reply.",
+    detail: "Built-in phrase hygiene flags generic phrasing live so every note reads like an engineer wrote it.",
+    code: "outbox.dispatch(format='plain_text', stop_on_reply=True)",
   },
 ];
 
-export function LandingPage({ onLaunchConsole, onNavigate }: Props) {
-  const rootRef = useRef<HTMLDivElement | null>(null);
-  const heroRef = useRef<HTMLElement | null>(null);
-  const stagesRef = useRef<HTMLElement | null>(null);
-  const workstationRef = useRef<HTMLElement | null>(null);
-  const localRef = useRef<HTMLElement | null>(null);
-  const pricingRef = useRef<HTMLElement | null>(null);
+const PREVIEW_PANES = [
+  {
+    id: "signals",
+    label: "Live signal intake",
+    headline: "Verified buying intent ranked against your service offer",
+    rows: [
+      { company: "Northbeam Systems", trigger: "Added 4 senior backend roles", score: "96%", status: "MX verified" },
+      { company: "Vantage Industrial", trigger: "Opened Series A expansion desk", score: "93%", status: "MX verified" },
+      { company: "Kestrel Robotics", trigger: "Migrated CI stack to distributed", score: "91%", status: "Catch-all held" },
+    ],
+  },
+  {
+    id: "outbox",
+    label: "Anti-slop composer",
+    headline: "Real-time cliché detection before anything leaves your inbox",
+    rows: [
+      { company: "Plain-text envelope", trigger: "Zero HTML trackers or pixels", score: "99/100", status: "Clean" },
+      { company: "Phrase filter", trigger: "No filler openings or hype claims", score: "0 flags", status: "Passed" },
+      { company: "Reply kill-switch", trigger: "Halts sequence within seconds", score: "Active", status: "Armed" },
+    ],
+  },
+  {
+    id: "workday",
+    label: "Workday tray cadence",
+    headline: "Paces sends smoothly between 9 AM and 6 PM on your laptop",
+    rows: [
+      { company: "Active window", trigger: "Mon to Fri · 09:00 – 18:00 local", score: "42/60", status: "Running" },
+      { company: "Sleep protection", trigger: "Pauses immediately on lid close", score: "Enabled", status: "Safe" },
+      { company: "Session boundary", trigger: "All tokens bound to localhost", score: "0 bytes out", status: "Isolated" },
+    ],
+  },
+];
 
-  const sphereTargetRef = useRef<SphereTargetState>({
-    x: 2.3,
-    y: -0.25,
-    z: 0,
-    scale: 1.15,
-    rollX: 0.1,
-    rollZ: 0.05,
-    opacity: 0.96,
-  });
-
+export function LandingPage({ onLaunchConsole, onNavigate }: LandingPageProps) {
   const [activeStage, setActiveStage] = useState(0);
-  const [workstationRaise, setWorkstationRaise] = useState(0);
-  const [checkoutEmail, setCheckoutEmail] = useState("");
-  const [checkoutOs, setCheckoutOs] = useState<"macos" | "windows">("macos");
-  const [localConfirmed, setLocalConfirmed] = useState(false);
-  const [orderNotice, setOrderNotice] = useState<string | null>(null);
+  const [previewTab, setPreviewTab] = useState(0);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [localAck, setLocalAck] = useState(false);
+  const [buyerEmail, setBuyerEmail] = useState("");
+  const [orderDone, setOrderDone] = useState(false);
+
+  const stageSectionRef = useRef<HTMLDivElement | null>(null);
+  const pipelineSvgRef = useRef<SVGPathElement | null>(null);
 
   useEffect(() => {
-    const lenis = new Lenis({
-      duration: 1.15,
-      smoothWheel: true,
-    });
-    lenis.on("scroll", ScrollTrigger.update);
-
-    const tickerFn = (time: number) => {
-      lenis.raf(time * 1000);
-    };
-    gsap.ticker.add(tickerFn);
-    gsap.ticker.lagSmoothing(0);
+    const el = stageSectionRef.current;
+    if (!el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const ctx = gsap.context(() => {
-      // Chapter 2 (20%–45%): Roll smoothly from right to left across hairline stage track
-      if (stagesRef.current) {
-        ScrollTrigger.create({
-          trigger: stagesRef.current,
-          start: "top 75%",
-          end: "bottom 40%",
-          scrub: true,
-          onUpdate: (self) => {
-            const p = self.progress;
-            sphereTargetRef.current = {
-              x: 2.5 - p * 5.0,
-              y: -0.1 + Math.sin(p * Math.PI) * 0.25,
-              z: -0.35,
-              scale: 1.05,
-              rollX: 0.2 + p * 2.4,
-              rollZ: p * 3.1,
-              opacity: 0.95,
-            };
-            const idx = Math.min(3, Math.floor(p * 4));
-            setActiveStage(idx);
+      ScrollTrigger.create({
+        trigger: el,
+        start: "top 28%",
+        end: "bottom 65%",
+        scrub: true,
+        onUpdate: (self) => {
+          const idx = Math.min(STAGES.length - 1, Math.floor(self.progress * STAGES.length));
+          setActiveStage(idx);
+        },
+      });
+
+      if (pipelineSvgRef.current) {
+        const len = pipelineSvgRef.current.getTotalLength();
+        gsap.set(pipelineSvgRef.current, { strokeDasharray: len, strokeDashoffset: len });
+        gsap.to(pipelineSvgRef.current, {
+          strokeDashoffset: 0,
+          ease: "none",
+          scrollTrigger: {
+            trigger: el,
+            start: "top 65%",
+            end: "bottom 75%",
+            scrub: 0.6,
           },
         });
       }
+    }, el);
 
-      // Chapter 3 (45%–70%): Settle bottom-right while macOS Workstation preview rises cleanly
-      if (workstationRef.current) {
-        ScrollTrigger.create({
-          trigger: workstationRef.current,
-          start: "top 80%",
-          end: "bottom 50%",
-          scrub: true,
-          onUpdate: (self) => {
-            const p = self.progress;
-            sphereTargetRef.current = {
-              x: -2.4 + p * 5.05,
-              y: -0.2 - p * 0.95,
-              z: -0.2,
-              scale: 1.0 - p * 0.28,
-              rollX: 2.6 + p * 1.4,
-              rollZ: 3.1 - p * 1.8,
-              opacity: 0.9,
-            };
-            setWorkstationRaise(p);
-          },
-        });
-      }
-
-      // Chapter 4 (70%–85%): Center inside Local Transparency architectural diagram
-      if (localRef.current) {
-        ScrollTrigger.create({
-          trigger: localRef.current,
-          start: "top 78%",
-          end: "bottom 55%",
-          scrub: true,
-          onUpdate: (self) => {
-            const p = self.progress;
-            sphereTargetRef.current = {
-              x: 2.65 * (1 - p),
-              y: -1.15 * (1 - p) + 0.05 * p,
-              z: -0.4,
-              scale: 0.72 + p * 0.24,
-              rollX: 4.0 + p * 0.9,
-              rollZ: 1.3 - p * 1.3,
-              opacity: 0.88,
-            };
-          },
-        });
-      }
-
-      // Chapter 5 (85%–100%): Glide gently behind the Perpetual Ownership card
-      if (pricingRef.current) {
-        ScrollTrigger.create({
-          trigger: pricingRef.current,
-          start: "top 82%",
-          end: "bottom 70%",
-          scrub: true,
-          onUpdate: (self) => {
-            const p = self.progress;
-            sphereTargetRef.current = {
-              x: -1.9 * p,
-              y: 0.05 + p * 0.12,
-              z: -0.5,
-              scale: 0.92 - p * 0.08,
-              rollX: 4.9 + p * 0.8,
-              rollZ: -p * 1.2,
-              opacity: 0.82,
-            };
-          },
-        });
-      }
-
-      // Reset smoothly when scrolled back into Hero Chapter 1
-      if (heroRef.current) {
-        ScrollTrigger.create({
-          trigger: heroRef.current,
-          start: "top top",
-          end: "bottom 60%",
-          scrub: true,
-          onUpdate: (self) => {
-            if (self.progress < 0.85) {
-              const p = self.progress;
-              sphereTargetRef.current = {
-                x: 2.3 - p * 0.2,
-                y: -0.25 + p * 0.1,
-                z: 0,
-                scale: 1.15 - p * 0.08,
-                rollX: 0.1 + p * 0.3,
-                rollZ: 0.05,
-                opacity: 0.96,
-              };
-            }
-          },
-        });
-      }
-    }, rootRef);
-
-    return () => {
-      ctx.revert();
-      gsap.ticker.remove(tickerFn);
-      lenis.destroy();
-    };
+    return () => ctx.revert();
   }, []);
 
-  const handleCheckoutSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!localConfirmed || !checkoutEmail.trim()) return;
-    setOrderNotice(
-      `Checkout reservation ready for ${checkoutEmail.trim()} (${
-        checkoutOs === "macos" ? "macOS Universal .dmg" : "Windows 11 64-bit .exe"
-      }) — 2 personal device seats issued upon payment confirmation.`
-    );
-  };
+  const currentPreview = PREVIEW_PANES[previewTab];
 
   return (
-    <div ref={rootRef} className="relative">
-      {/* Fixed Transparent Full-Viewport Rolling Optical Glass Sphere Layer */}
-      <RollingGlassSphere targetRef={sphereTargetRef} />
-
-      {/* Chapter 1 (0%–20%): Hero */}
-      <section ref={heroRef} className="relative z-10 min-h-[88vh] flex items-center px-4 sm:px-6">
-        <div className="max-w-6xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-10 items-center py-12">
-          <div className="lg:col-span-7 space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full liquid-glass-pill px-3.5 py-1.5 text-xs font-medium text-[#0F172A]">
-              <span className="w-2 h-2 rounded-full bg-[#059669]" />
-              <span>Desktop workstation for macOS and Windows</span>
+    <div className="pb-12">
+      {/* CHAPTER 1: ARCHITECTURAL EDITORIAL HERO */}
+      <section className="mx-auto max-w-[1280px] px-5 sm:px-8 pt-8 pb-20 lg:pt-14 lg:pb-28">
+        <div className="border border-[#0B0F12]/10 tide-glass rounded-[20px] overflow-hidden">
+          {/* Top hairline specification strip */}
+          <div className="border-b border-[#0B0F12]/8 px-6 py-3 flex flex-wrap items-center justify-between gap-3 text-[12px] text-[#435058]">
+            <div className="flex items-center gap-2.5">
+              <span className="h-2 w-2 rounded-full bg-[#047857]" />
+              <span className="font-mono-tech">v3.2 Desktop Workstation · macOS & Windows</span>
             </div>
-
-            <h1 className="font-display-glass font-semibold text-4xl sm:text-5xl lg:text-[56px] tracking-[-0.03em] leading-[1.06] text-[#0F172A]">
-              B2B buying signals and outreach that never leave your desk
-            </h1>
-
-            <p className="text-base sm:text-lg text-[#475569] leading-relaxed max-w-xl">
-              KOVA runs privately on your own computer. Discover hiring momentum, verify direct work inboxes, and pace
-              human-reviewed outreach with zero remote servers or recurring fees.
-            </p>
-
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <a
-                href="#checkout"
-                className="rounded-full bg-[#0F172A] hover:bg-[#1E293B] text-white text-sm font-medium px-6 py-3 transition-colors"
-              >
-                Buy license — $1,499
-              </a>
-              <button
-                onClick={() => onNavigate("/download")}
-                className="rounded-full liquid-glass-pill text-sm font-medium text-[#0F172A] px-6 py-3 hover:bg-white/80 transition-colors cursor-pointer"
-              >
-                Download installers
-              </button>
-              <button
-                onClick={onLaunchConsole}
-                className="text-sm font-medium text-[#475569] hover:text-[#0F172A] px-3 py-3 transition-colors cursor-pointer"
-              >
-                Open local console
-              </button>
-            </div>
-
-            <div className="grid grid-cols-3 gap-6 pt-6 border-t border-slate-900/8 max-w-lg">
-              <div>
-                <div className="font-mono-tech text-lg font-semibold text-[#0F172A]">100%</div>
-                <div className="text-xs text-[#475569] mt-0.5">On-device data vault</div>
-              </div>
-              <div>
-                <div className="font-mono-tech text-lg font-semibold text-[#059669]">2 seats</div>
-                <div className="text-xs text-[#475569] mt-0.5">Hardware-bound keys</div>
-              </div>
-              <div>
-                <div className="font-mono-tech text-lg font-semibold text-[#0F172A]">$0 / mo</div>
-                <div className="text-xs text-[#475569] mt-0.5">Zero cloud subscriptions</div>
-              </div>
-            </div>
+            <span className="font-mono-tech text-[#7C8B94]">Perpetual local license · 2 device seats</span>
           </div>
 
-          {/* Balanced clear optical breathing room over Hero Sphere */}
-          <div className="lg:col-span-5 hidden lg:flex justify-end">
-            <div className="liquid-glass rounded-3xl p-5 max-w-xs space-y-3 mt-44">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-[#0F172A]">Workstation telemetry</span>
-                <span className="inline-flex items-center gap-1.5 font-mono-tech text-[11px] text-[#059669]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#059669]" />
-                  Local
-                </span>
-              </div>
-              <div className="font-mono-tech text-xs text-[#475569] space-y-1.5">
-                <div className="flex justify-between">
-                  <span>Vault encryption</span>
-                  <span className="text-[#0F172A]">AES-256</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Daily outbound pace</span>
-                  <span className="text-[#0F172A]">Human gated</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Telemetry sent out</span>
-                  <span className="text-[#059669]">0 bytes</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Chapter 2 (20%–45%): Four Local Stages */}
-      <section ref={stagesRef} className="relative z-10 py-24 px-4 sm:px-6">
-        <div className="max-w-6xl mx-auto space-y-12">
-          <div className="max-w-2xl space-y-3">
-            <div className="text-xs font-medium text-[#059669]">Four local stages</div>
-            <h2 className="font-display-glass font-semibold text-3xl sm:text-4xl tracking-[-0.025em] text-[#0F172A]">
-              From live company signal to verified reply inside one folder
-            </h2>
-            <p className="text-sm sm:text-base text-[#475569] leading-relaxed">
-              Every discovery job, inbox validation check, and sequenced reply stays strictly local on your machine.
-            </p>
-          </div>
-
-          <div className="relative">
-            {/* Delicate hairline orbital guide track behind stage cards */}
-            <div
-              aria-hidden="true"
-              className="hidden lg:block absolute left-4 right-4 top-1/2 -translate-y-1/2 h-px bg-slate-900/10"
-            />
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 relative">
-              {STAGES.map((stage, idx) => {
-                const isActive = activeStage === idx;
-                return (
-                  <div
-                    key={stage.step}
-                    onMouseEnter={() => setActiveStage(idx)}
-                    className={`liquid-glass rounded-3xl p-6 transition-all duration-300 ${
-                      isActive
-                        ? "scale-[1.03] ring-1 ring-[#059669]/35"
-                        : "opacity-90"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-5">
-                      <span className="font-mono-tech text-xs text-[#475569]">Stage {stage.step}</span>
-                      <span
-                        className={`w-2 h-2 rounded-full transition-colors ${
-                          isActive ? "bg-[#059669]" : "bg-slate-400/40"
-                        }`}
-                      />
-                    </div>
-                    <h3 className="font-display-glass font-semibold text-lg leading-snug text-[#0F172A]">
-                      {stage.title}
-                    </h3>
-                    <p className="text-xs text-[#475569] leading-relaxed mt-3">{stage.detail}</p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Chapter 3 (45%–70%): Native Workstation Showcase (Pure Liquid Glass UI, zero stock photos) */}
-      <section ref={workstationRef} className="relative z-10 py-24 px-4 sm:px-6">
-        <div className="max-w-6xl mx-auto space-y-10">
-          <div className="max-w-2xl space-y-3">
-            <div className="text-xs font-medium text-[#059669]">Native macOS and Windows interface</div>
-            <h2 className="font-display-glass font-semibold text-3xl sm:text-4xl tracking-[-0.025em] text-[#0F172A]">
-              Quiet engineering control over every prospect and message
-            </h2>
-          </div>
-
-          {/* Elevated macOS KOVA Desktop Preview Window rising smoothly with scroll progress */}
-          <div
-            style={{
-              transform: `translateY(${Math.round((1 - workstationRaise) * 32)}px)`,
-              transition: "transform 120ms ease-out",
-            }}
-            className="liquid-glass rounded-[28px] overflow-hidden"
-          >
-            {/* macOS Daylight Window Chrome */}
-            <div className="h-12 px-5 border-b border-slate-900/8 flex items-center justify-between bg-white/40">
-              <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-[#FF5F57]" />
-                <span className="w-3 h-3 rounded-full bg-[#FEBC2E]" />
-                <span className="w-3 h-3 rounded-full bg-[#28C840]" />
-                <span className="ml-3 text-xs font-medium text-[#0F172A]">KOVA Workstation</span>
-              </div>
-              <div className="flex items-center gap-3 font-mono-tech text-[11px] text-[#475569]">
-                <span className="inline-flex items-center gap-1.5 text-[#059669]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#059669]" />
-                  Vault active
-                </span>
-                <span className="hidden sm:inline">2 / 2 seats paired</span>
-              </div>
-            </div>
-
-            {/* Real Tabular Metrics & Hiring Feed */}
-            <div className="p-6 sm:p-8 space-y-6">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="rounded-2xl bg-white/55 border border-white/80 p-5">
-                  <div className="text-xs text-[#475569]">Verified decision makers</div>
-                  <div className="font-mono-tech text-3xl font-semibold text-[#0F172A] mt-2">1,248</div>
-                  <div className="text-[11px] text-[#059669] font-mono-tech mt-1">Direct inbox confirmed</div>
-                </div>
-                <div className="rounded-2xl bg-white/55 border border-white/80 p-5">
-                  <div className="text-xs text-[#475569]">Primary inbox placement</div>
-                  <div className="font-mono-tech text-3xl font-semibold text-[#059669] mt-2">99.4%</div>
-                  <div className="text-[11px] text-[#475569] font-mono-tech mt-1">SPF + DMARC verified</div>
-                </div>
-                <div className="rounded-2xl bg-white/55 border border-white/80 p-5">
-                  <div className="text-xs text-[#475569]">Active hiring triggers</div>
-                  <div className="font-mono-tech text-3xl font-semibold text-[#0F172A] mt-2">42</div>
-                  <div className="text-[11px] text-[#475569] font-mono-tech mt-1">Human approval gated</div>
-                </div>
-              </div>
-
-              <div className="rounded-2xl bg-white/50 border border-white/80 overflow-hidden">
-                <div className="px-5 py-3 border-b border-slate-900/8 flex items-center justify-between text-xs font-medium text-[#475569]">
-                  <span>Live buying-signal queue</span>
-                  <span className="font-mono-tech text-[11px]">Auto-stop armed</span>
-                </div>
-                <div className="divide-y divide-slate-900/6 text-xs">
-                  {[
-                    [
-                      "David Morales",
-                      "VP of Engineering · FinStack Systems",
-                      "2 Senior React + Python roles (3d ago)",
-                      "92 fit",
-                      "Draft ready",
-                    ],
-                    [
-                      "Claire Lindqvist",
-                      "Head of Revenue · Northbridge Ops",
-                      "Series A expansion + 4 SDR openings",
-                      "89 fit",
-                      "Inbox verified",
-                    ],
-                    [
-                      "Rohan Deshmukh",
-                      "Managing Partner · Harborline Advisory",
-                      "Platform replatforming initiative post",
-                      "91 fit",
-                      "Approved",
-                    ],
-                  ].map(([person, role, signal, score, state]) => (
-                    <div
-                      key={person}
-                      className="px-5 py-3.5 grid grid-cols-1 md:grid-cols-12 gap-2 items-center"
-                    >
-                      <div className="md:col-span-4">
-                        <div className="font-medium text-[#0F172A]">{person}</div>
-                        <div className="text-[#475569] text-[11px]">{role}</div>
-                      </div>
-                      <div className="md:col-span-5 text-[#475569]">{signal}</div>
-                      <div className="md:col-span-3 flex items-center md:justify-end gap-3 font-mono-tech text-[11px]">
-                        <span className="text-[#0F172A]">{score}</span>
-                        <span className="rounded-full bg-[#059669]/10 text-[#059669] px-2.5 py-0.5">
-                          {state}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <span className="text-xs text-[#475569]">
-                  Plain-text sequences pause immediately on reply or bounce.
-                </span>
-                <button
-                  onClick={onLaunchConsole}
-                  className="rounded-full bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-medium px-4 py-2 transition-colors cursor-pointer"
-                >
-                  Open live console
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Chapter 4 (70%–85%): 100% Local Transparency */}
-      <section ref={localRef} className="relative z-10 py-24 px-4 sm:px-6">
-        <div className="max-w-6xl mx-auto">
-          <div className="liquid-glass rounded-[28px] p-8 sm:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-6 space-y-4">
-              <div className="text-xs font-medium text-[#059669]">100% local transparency</div>
-              <h2 className="font-display-glass font-semibold text-3xl sm:text-4xl tracking-[-0.025em] text-[#0F172A]">
-                Cannot be hosted on any VPS or cloud server
-              </h2>
-              <p className="text-sm sm:text-base text-[#475569] leading-relaxed">
-                KOVA runs directly on your workstation hardware so your residential IP, credentials, and prospect notes
-                stay completely off third-party infrastructure. It sits quietly in your macOS menu bar or Windows
-                system tray during your workday and pauses automatically the moment you close your laptop.
-              </p>
-            </div>
-
-            <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {[
-                {
-                  icon: Laptop,
-                  title: "Menu bar & system tray",
-                  desc: "Active only while your Mac or Windows machine is awake and unlocked for work.",
-                },
-                {
-                  icon: Lock,
-                  title: "Zero remote database",
-                  desc: "Your leads never touch external servers, shared buckets, or hosted queues.",
-                },
-                {
-                  icon: ShieldCheck,
-                  title: "Residential identity",
-                  desc: "Verification and outreach run from your own authenticated desk session.",
-                },
-                {
-                  icon: SlidersHorizontal,
-                  title: "Clean sleep pause",
-                  desc: "Closing your lid halts queued drips immediately and resumes safely later.",
-                },
-              ].map((item) => {
-                const Icon = item.icon;
-                return (
-                  <div
-                    key={item.title}
-                    className="rounded-2xl bg-white/60 border border-white/85 p-5 space-y-2"
-                  >
-                    <Icon className="w-4 h-4 text-[#059669]" />
-                    <div className="font-medium text-sm text-[#0F172A]">{item.title}</div>
-                    <p className="text-xs text-[#475569] leading-relaxed">{item.desc}</p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Chapter 5 (85%–100%): Perpetual Ownership */}
-      <section ref={pricingRef} id="checkout" className="relative z-10 py-24 px-4 sm:px-6">
-        <div className="max-w-4xl mx-auto">
-          <div className="liquid-glass rounded-[32px] p-8 sm:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-6 space-y-5">
-              <div className="inline-flex items-center gap-2 rounded-full bg-[#059669]/10 text-[#059669] px-3 py-1 text-xs font-medium">
-                Perpetual desktop ownership
-              </div>
-
-              <div>
-                <div className="flex items-baseline gap-2.5">
-                  <span className="font-mono-tech text-5xl font-semibold tracking-tight text-[#0F172A]">
-                    $1,499
-                  </span>
-                  <span className="text-sm text-[#475569]">one-time payment</span>
-                </div>
-                <p className="text-xs text-[#475569] mt-2">
-                  2 personal device seats · zero monthly subscriptions · local macOS and Windows builds
+          <div className="grid grid-cols-1 lg:grid-cols-12">
+            {/* Left 7 columns: Kinetic typography + core promise */}
+            <div className="lg:col-span-7 p-7 sm:p-11 lg:p-14 flex flex-col justify-between gap-10 border-b lg:border-b-0 lg:border-r border-[#0B0F12]/8">
+              <div className="space-y-6">
+                <KineticHeading
+                  lines={[
+                    "B2B buying signals",
+                    "and outreach that never",
+                    "leave your desk",
+                  ]}
+                  className="font-display-tide text-[40px] sm:text-[54px] lg:text-[64px] font-medium leading-[1.03] text-[#0B0F12]"
+                />
+                <p className="text-[16px] sm:text-[18px] leading-[1.6] text-[#435058] max-w-xl">
+                  Detect hiring shifts, verify live MX reachability, and send disciplined plain-text outreach directly from your own laptop without cloud subscriptions.
                 </p>
               </div>
 
-              <ul className="space-y-3 text-sm text-[#475569] pt-2">
-                {[
-                  "macOS Universal (.dmg) and Windows 11 64-bit (.exe)",
-                  "2 hardware-bound device seats with self-serve transfers",
-                  "On-device AES-256 encrypted vault and snapshots",
-                  "Direct inbox delivery with automatic reply pause",
-                  "Offline Ed25519 key verification and signed updates",
-                ].map((feat) => (
-                  <li key={feat} className="flex items-start gap-2.5">
-                    <Check className="w-4 h-4 text-[#059669] shrink-0 mt-0.5" />
-                    <span>{feat}</span>
-                  </li>
-                ))}
-              </ul>
+              <div className="space-y-8">
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    onClick={() => setCheckoutOpen(true)}
+                    className="rounded-full bg-[#0B0F12] px-6 py-3.5 text-[14px] font-medium text-[#F5F7F6] hover:bg-[#192127] transition-colors cursor-pointer"
+                  >
+                    Buy perpetual license — $1,499
+                  </button>
+                  <button
+                    onClick={onLaunchConsole}
+                    className="rounded-full border border-[#0B0F12]/16 bg-white/75 px-6 py-3.5 text-[14px] font-medium text-[#0B0F12] hover:bg-white transition-colors cursor-pointer"
+                  >
+                    Launch workstation
+                  </button>
+                </div>
+
+                {/* Hairline metric ledger */}
+                <div className="grid grid-cols-3 border-t border-[#0B0F12]/10 pt-6 gap-4">
+                  <div>
+                    <div className="font-mono-tech text-[22px] sm:text-[26px] font-semibold text-[#0B0F12]">$1,499</div>
+                    <div className="text-[12px] text-[#435058] mt-1">One-time payment</div>
+                  </div>
+                  <div>
+                    <div className="font-mono-tech text-[22px] sm:text-[26px] font-semibold text-[#047857]">2 seats</div>
+                    <div className="text-[12px] text-[#435058] mt-1">Offline hardware keys</div>
+                  </div>
+                  <div>
+                    <div className="font-mono-tech text-[22px] sm:text-[26px] font-semibold text-[#0B0F12]">0 cloud</div>
+                    <div className="text-[12px] text-[#435058] mt-1">No remote servers</div>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <form
-              onSubmit={handleCheckoutSubmit}
-              className="lg:col-span-6 rounded-2xl bg-white/65 border border-white/90 p-6 space-y-4"
-            >
-              <div className="font-display-glass font-semibold text-base text-[#0F172A]">
-                Purchase desktop license
+            {/* Right 5 columns: Editorial Telemetry Frame & Refined ASCII Matrix */}
+            <div className="lg:col-span-5 bg-white/55 p-6 sm:p-9 flex flex-col justify-between gap-6 mineral-grid">
+              <div className="rounded-[14px] border border-[#0B0F12]/10 bg-white/90 p-5 shadow-xs space-y-4">
+                <div className="flex items-center justify-between border-b border-[#0B0F12]/8 pb-3">
+                  <span className="text-[13px] font-medium text-[#0B0F12]">Local engine state</span>
+                  <span className="font-mono-tech text-[11px] text-[#047857]">Active · Workday</span>
+                </div>
+
+                <AsciiSignalMatrix variant="pipeline" />
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#475569]">Delivery email for license key</label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="email"
-                    required
-                    value={checkoutEmail}
-                    onChange={(e) => setCheckoutEmail(e.target.value)}
-                    placeholder="founder@company.com"
-                    className="w-full rounded-xl border border-slate-900/12 bg-white/85 pl-9 pr-3 py-2.5 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#059669]"
-                  />
+              {/* Clean interactive snapshot tile */}
+              <div className="rounded-[14px] border border-[#0B0F12]/10 bg-white/92 p-5 space-y-3">
+                <div className="flex items-center justify-between text-[12px] text-[#435058]">
+                  <span>Latest verified contact</span>
+                  <span className="font-mono-tech text-[#047857]">SPF · DKIM · MX ok</span>
+                </div>
+                <div className="flex items-center justify-between pt-1">
+                  <div>
+                    <div className="font-display-tide text-[16px] font-medium text-[#0B0F12]">David Morales</div>
+                    <div className="text-[13px] text-[#435058]">VP Engineering · Finstack Systems</div>
+                  </div>
+                  <span className="rounded-md bg-[#047857]/10 px-2.5 py-1 font-mono-tech text-[12px] font-medium text-[#047857]">
+                    94 match
+                  </span>
+                </div>
+                <div className="border-t border-[#0B0F12]/8 pt-3 text-[12px] text-[#435058]">
+                  Signal: Opened 5 senior platform engineering positions this week
                 </div>
               </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#475569]">Primary workstation OS</label>
-                <div className="grid grid-cols-2 gap-2">
-                  {(
-                    [
-                      ["macos", "macOS (.dmg)"],
-                      ["windows", "Windows 11 (.exe)"],
-                    ] as const
-                  ).map(([val, lbl]) => (
-                    <button
-                      key={val}
-                      type="button"
-                      onClick={() => setCheckoutOs(val)}
-                      className={`rounded-xl border py-2 text-xs font-medium transition-colors cursor-pointer ${
-                        checkoutOs === val
-                          ? "border-[#0F172A] bg-[#0F172A] text-white"
-                          : "border-slate-900/10 bg-white/70 text-[#475569] hover:text-[#0F172A]"
-                      }`}
-                    >
-                      {lbl}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <label className="flex items-start gap-2.5 pt-1 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={localConfirmed}
-                  onChange={(e) => setLocalConfirmed(e.target.checked)}
-                  className="mt-0.5 rounded border-slate-300 text-[#059669] focus:ring-[#059669]"
-                />
-                <span className="text-xs text-[#475569] leading-snug">
-                  I understand KOVA runs locally on my Mac or Windows computer
-                </span>
-              </label>
-
-              <button
-                type="submit"
-                disabled={!localConfirmed || !checkoutEmail.trim()}
-                className="w-full rounded-full bg-[#0F172A] hover:bg-[#1E293B] disabled:opacity-40 text-white text-sm font-medium py-3 transition-colors cursor-pointer"
-              >
-                Complete license purchase — $1,499
-              </button>
-
-              {orderNotice && (
-                <div className="rounded-xl bg-[#059669]/10 border border-[#059669]/25 p-3 text-xs text-[#0F172A]">
-                  {orderNotice}
-                </div>
-              )}
-            </form>
+            </div>
           </div>
         </div>
       </section>
+
+      {/* CHAPTER 2: PINNED 01-04 SCROLLYTELING ARCHITECTURE */}
+      <section ref={stageSectionRef} className="mx-auto max-w-[1280px] px-5 sm:px-8 py-16 lg:py-24">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+          {/* Sticky left narrative column */}
+          <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-6">
+            <div className="font-mono-tech text-[12px] text-[#047857]">Execution flow</div>
+            <KineticHeading
+              lines={["Four quiet stages", "from raw trigger to", "direct conversation"]}
+              as="h2"
+              triggerOnScroll
+              className="font-display-tide text-[34px] sm:text-[44px] font-medium leading-[1.08] text-[#0B0F12]"
+            />
+            <p className="text-[15px] leading-relaxed text-[#435058]">
+              Instead of uploading spreadsheets to shared SaaS queues, every stage executes inside isolated runtimes bound to your workstation.
+            </p>
+
+            {/* Self-drawing architectural SVG flow */}
+            <div className="rounded-[14px] border border-[#0B0F12]/10 bg-white/75 p-5 space-y-3">
+              <svg viewBox="0 0 360 56" className="w-full h-14 overflow-visible" aria-hidden="true">
+                <path
+                  d="M 16 28 L 344 28"
+                  fill="none"
+                  stroke="rgba(11,15,18,0.12)"
+                  strokeWidth="1.5"
+                />
+                <path
+                  ref={pipelineSvgRef}
+                  d="M 16 28 C 75 6, 135 50, 180 28 C 225 6, 285 50, 344 28"
+                  fill="none"
+                  stroke="#047857"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+                {[16, 125, 235, 344].map((cx, i) => (
+                  <circle
+                    key={cx}
+                    cx={cx}
+                    cy={28}
+                    r={activeStage === i ? 6 : 4}
+                    fill={i <= activeStage ? "#047857" : "#F5F7F6"}
+                    stroke="#047857"
+                    strokeWidth="2"
+                  />
+                ))}
+              </svg>
+              <div className="flex items-center justify-between font-mono-tech text-[11px] text-[#435058]">
+                <span>Active step: 0{activeStage + 1} / 04</span>
+                <span>{STAGES[activeStage].code.split("(")[0]}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right stacked hairline chapters */}
+          <div className="lg:col-span-7 space-y-5">
+            {STAGES.map((stage, i) => {
+              const isCurrent = i === activeStage;
+              return (
+                <div
+                  key={stage.index}
+                  onClick={() => setActiveStage(i)}
+                  className={`rounded-[16px] border p-7 sm:p-8 transition-colors cursor-pointer ${
+                    isCurrent
+                      ? "bg-white/95 border-[#0B0F12]/25 shadow-sm"
+                      : "bg-white/55 border-[#0B0F12]/8 hover:bg-white/80"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="space-y-2.5">
+                      <div className="flex items-center gap-3">
+                        <span
+                          className={`font-mono-tech text-[12px] px-2.5 py-0.5 rounded-md ${
+                            isCurrent
+                              ? "bg-[#047857] text-white"
+                              : "bg-[#0B0F12]/6 text-[#435058]"
+                          }`}
+                        >
+                          {stage.index}
+                        </span>
+                        <h3 className="font-display-tide text-[20px] sm:text-[22px] font-medium text-[#0B0F12]">
+                          {stage.title}
+                        </h3>
+                      </div>
+                      <p className="text-[14px] sm:text-[15px] leading-relaxed text-[#435058]">
+                        {stage.summary}
+                      </p>
+                      <p className="text-[13px] text-[#7C8B94]">{stage.detail}</p>
+                    </div>
+                  </div>
+                  <div className="mt-5 border-t border-[#0B0F12]/8 pt-3 font-mono-tech text-[12px] text-[#047857]">
+                    {stage.code}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* CHAPTER 3: SCROLL-SCRUBBED STATEMENT & LIVE WORKSTATION PREVIEW */}
+      <section className="mx-auto max-w-[1280px] px-5 sm:px-8 py-16 lg:py-24 space-y-12">
+        <ScrollScrubStatement
+          text="Software you purchase once, running quietly on hardware you already own"
+          className="font-display-tide text-[34px] sm:text-[48px] lg:text-[56px] font-medium leading-[1.06] text-[#0B0F12] max-w-4xl"
+        />
+
+        <RevealSection className="tide-glass rounded-[20px] border border-[#0B0F12]/10 overflow-hidden">
+          {/* Interactive workstation showcase tabs */}
+          <div className="border-b border-[#0B0F12]/8 px-5 sm:px-7 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-2">
+              {PREVIEW_PANES.map((pane, idx) => (
+                <button
+                  key={pane.id}
+                  onClick={() => setPreviewTab(idx)}
+                  className={`rounded-full px-4 py-1.5 text-[13px] transition-colors cursor-pointer ${
+                    previewTab === idx
+                      ? "bg-[#0B0F12] text-[#F5F7F6] font-medium"
+                      : "text-[#435058] hover:text-[#0B0F12] hover:bg-[#0B0F12]/5"
+                  }`}
+                >
+                  {pane.label}
+                </button>
+              ))}
+            </div>
+            <button
+              onClick={onLaunchConsole}
+              className="text-[13px] font-medium text-[#047857] hover:text-[#0B0F12] transition-colors cursor-pointer"
+            >
+              Open full workstation
+            </button>
+          </div>
+
+          <div className="p-6 sm:p-10 space-y-8 bg-white/55">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <h3 className="font-display-tide text-[24px] sm:text-[28px] font-medium text-[#0B0F12] max-w-2xl">
+                {currentPreview.headline}
+              </h3>
+              <span className="font-mono-tech text-[12px] text-[#7C8B94]">127.0.0.1:8742</span>
+            </div>
+
+            <div className="divide-y divide-[#0B0F12]/8 border-y border-[#0B0F12]/10">
+              {currentPreview.rows.map((row) => (
+                <div
+                  key={row.company}
+                  className="py-4 grid grid-cols-1 sm:grid-cols-12 items-center gap-3 text-[14px]"
+                >
+                  <div className="sm:col-span-4 font-medium text-[#0B0F12]">{row.company}</div>
+                  <div className="sm:col-span-5 text-[#435058]">{row.trigger}</div>
+                  <div className="sm:col-span-1 font-mono-tech text-[#0B0F12]">{row.score}</div>
+                  <div className="sm:col-span-2 sm:text-right">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#047857]/10 px-2.5 py-0.5 font-mono-tech text-[11px] text-[#047857]">
+                      <CheckCircle2 className="w-3 h-3" />
+                      {row.status}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </RevealSection>
+      </section>
+
+      {/* CHAPTER 4: DEEP ABYSSAL OBSIDIAN LOCAL BOUNDARY SECTION */}
+      <section className="mx-auto max-w-[1280px] px-5 sm:px-8 py-12">
+        <RevealSection className="tide-dark-panel rounded-[22px] border border-white/10 p-8 sm:p-12 lg:p-16 text-[#F5F7F6]">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-6 space-y-6">
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1 font-mono-tech text-[12px] text-[#10B981]">
+                <Lock className="w-3.5 h-3.5" />
+                Zero cloud tenancy
+              </div>
+              <KineticHeading
+                lines={["Built strictly for", "your desk, never", "a remote VPS"]}
+                as="h2"
+                triggerOnScroll
+                className="font-display-tide text-[34px] sm:text-[44px] font-medium leading-[1.06] text-white"
+              />
+              <p className="text-[15px] leading-relaxed text-slate-300">
+                KOVA cannot be deployed to shared cloud workers or third-party servers. It runs quietly in your macOS menu bar or Windows system tray during workday hours and pauses automatically when you close your laptop.
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                <div className="rounded-xl border border-white/10 bg-white/4 p-4">
+                  <div className="font-mono-tech text-[13px] text-white">AES-256 local vault</div>
+                  <div className="text-[12px] text-slate-400 mt-1">
+                    Leads, sessions, and sequences stay on your encrypted drive.
+                  </div>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-white/4 p-4">
+                  <div className="font-mono-tech text-[13px] text-white">Offline Ed25519 key</div>
+                  <div className="text-[12px] text-slate-400 mt-1">
+                    No recurring license phone-home checks or remote kill switches.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6 rounded-[16px] border border-white/12 bg-black/45 p-6 sm:p-7">
+              <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-4 text-[12px] text-slate-400 font-mono-tech">
+                <span>Architecture boundary verification</span>
+                <span className="text-[#10B981]">100% localhost</span>
+              </div>
+              <AsciiSignalMatrix variant="boundary" dark />
+            </div>
+          </div>
+        </RevealSection>
+      </section>
+
+      {/* CHAPTER 5: SINGLE PERPETUAL LOCAL LICENSE ($1,499) */}
+      <section id="license" className="mx-auto max-w-[1280px] px-5 sm:px-8 pt-16 pb-10">
+        <RevealSection className="mx-auto max-w-3xl tide-glass rounded-[22px] border border-[#0B0F12]/12 p-8 sm:p-12">
+          <div className="flex flex-wrap items-start justify-between gap-6 border-b border-[#0B0F12]/10 pb-8">
+            <div className="space-y-2">
+              <div className="font-mono-tech text-[12px] text-[#047857]">Perpetual local software</div>
+              <h2 className="font-display-tide text-[32px] sm:text-[38px] font-medium text-[#0B0F12]">
+                KOVA Desktop Workstation
+              </h2>
+              <p className="text-[14px] text-[#435058]">
+                Single payment. No monthly seat fees, no cloud markups, no usage tiers.
+              </p>
+            </div>
+            <div className="text-left sm:text-right">
+              <div className="font-mono-tech text-[42px] font-semibold tracking-tight text-[#0B0F12]">
+                $1,499
+              </div>
+              <div className="font-mono-tech text-[12px] text-[#7C8B94]">One-time · 2 device seats</div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-8 text-[14px] text-[#0B0F12]">
+            {[
+              "macOS Apple Silicon/Intel & Windows 11 builds",
+              "2 personal hardware-bound license seats",
+              "All 9 local signal, MX & inbox modules included",
+              "AES-256 local vault with 1-click snapshot backup",
+              "Live Anti-Slop gate & automated reply stop",
+              "Signed local OTA updates with pre-update backup",
+            ].map((item) => (
+              <div key={item} className="flex items-start gap-2.5">
+                <Check className="w-4 h-4 text-[#047857] shrink-0 mt-0.5" />
+                <span>{item}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#0B0F12]/10 pt-7">
+            <div className="flex items-center gap-3 text-[13px] text-[#435058]">
+              <ShieldCheck className="w-4 h-4 text-[#047857]" />
+              <span>Includes SHA-256 verified offline installers</span>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <button
+                onClick={() => onNavigate("/download")}
+                className="rounded-full border border-[#0B0F12]/16 px-5 py-2.5 text-[13px] font-medium text-[#0B0F12] hover:bg-white cursor-pointer"
+              >
+                View system specs
+              </button>
+              <button
+                onClick={() => setCheckoutOpen(true)}
+                className="rounded-full bg-[#0B0F12] px-6 py-2.5 text-[13px] font-medium text-[#F5F7F6] hover:bg-[#192127] cursor-pointer"
+              >
+                Buy license — $1,499
+              </button>
+            </div>
+          </div>
+        </RevealSection>
+      </section>
+
+      {/* DIRECT CHECKOUT MODAL WITH MANDATORY LOCAL CONFIRMATION */}
+      {checkoutOpen && (
+        <div
+          onClick={() => setCheckoutOpen(false)}
+          className="fixed inset-0 z-50 bg-[#0B0F12]/35 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-[18px] border border-[#0B0F12]/12 bg-white p-7 shadow-2xl space-y-5"
+          >
+            <div className="flex items-center justify-between border-b border-[#0B0F12]/8 pb-4">
+              <div>
+                <h3 className="font-display-tide text-[20px] font-medium text-[#0B0F12]">
+                  Perpetual Workstation License
+                </h3>
+                <p className="font-mono-tech text-[12px] text-[#047857] mt-0.5">
+                  $1,499 one-time · 2 device seats
+                </p>
+              </div>
+              <button
+                onClick={() => setCheckoutOpen(false)}
+                aria-label="Close checkout"
+                className="text-[#7C8B94] hover:text-[#0B0F12] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {orderDone ? (
+              <div className="space-y-4 py-2">
+                <div className="rounded-xl border border-[#047857]/20 bg-[#047857]/6 p-4 text-[13px] text-[#0B0F12] space-y-1.5">
+                  <div className="font-medium text-[#047857] flex items-center gap-2">
+                    <Terminal className="w-4 h-4" />
+                    License reservation ready
+                  </div>
+                  <p className="text-[#435058]">
+                    Installer links and your Ed25519 2-seat key template are prepared for {buyerEmail}.
+                  </p>
+                </div>
+                <div className="flex justify-end gap-2">
+                  <button
+                    onClick={() => {
+                      setCheckoutOpen(false);
+                      onNavigate("/download");
+                    }}
+                    className="rounded-full border border-[#0B0F12]/15 px-4 py-2 text-[13px] font-medium cursor-pointer"
+                  >
+                    Go to downloads
+                  </button>
+                  <button
+                    onClick={() => {
+                      setCheckoutOpen(false);
+                      onLaunchConsole();
+                    }}
+                    className="rounded-full bg-[#0B0F12] text-white px-5 py-2 text-[13px] font-medium cursor-pointer"
+                  >
+                    Launch workstation
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!localAck || !buyerEmail.trim()) return;
+                  setOrderDone(true);
+                }}
+                className="space-y-4"
+              >
+                <div className="space-y-1.5">
+                  <label className="text-[12px] font-medium text-[#0B0F12]">
+                    Delivery email for installers and Ed25519 key
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={buyerEmail}
+                    onChange={(e) => setBuyerEmail(e.target.value)}
+                    placeholder="operator@company.com"
+                    className="w-full rounded-[10px] border border-[#0B0F12]/15 bg-[#F5F7F6] px-3.5 py-2.5 text-[14px] text-[#0B0F12] focus:outline-none focus:border-[#047857]"
+                  />
+                </div>
+
+                <label className="flex items-start gap-2.5 rounded-[10px] border border-[#0B0F12]/10 bg-[#F5F7F6] p-3 text-[13px] text-[#435058] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={localAck}
+                    onChange={(e) => setLocalAck(e.target.checked)}
+                    className="mt-1 accent-[#047857]"
+                  />
+                  <span>I understand KOVA runs locally on my Mac or Windows computer</span>
+                </label>
+
+                <button
+                  type="submit"
+                  disabled={!localAck || !buyerEmail.trim()}
+                  className="w-full rounded-full bg-[#0B0F12] py-3 text-[14px] font-medium text-white hover:bg-[#192127] disabled:opacity-40 transition-colors cursor-pointer"
+                >
+                  Continue to local key issuance — $1,499
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

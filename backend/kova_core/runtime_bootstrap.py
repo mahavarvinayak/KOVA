@@ -142,7 +142,9 @@ def get_local_runtime_status(kova_home: Path | str | None = None) -> dict[str, A
             {
                 **asdict(spec),
                 "ready": ready,
+                "available": ready,
                 "resolved_path": resolved,
+                "location": resolved,
             }
         )
     return {
@@ -151,6 +153,7 @@ def get_local_runtime_status(kova_home: Path | str | None = None) -> dict[str, A
         "arch": platform.machine(),
         "ready_count": ready_count,
         "total_engines": len(LOCAL_ENGINES),
+        "total_count": len(LOCAL_ENGINES),
         "engines": engines,
     }
 

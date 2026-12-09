@@ -1,74 +1,75 @@
-import { Archive, EyeOff, KeyRound, ShieldCheck } from "lucide-react";
+import { KeyRound, Lock, RefreshCw, ShieldCheck } from "lucide-react";
+import { AsciiSignalMatrix, KineticHeading, RevealSection } from "../components/MotionPrimitives";
 
 const PILLARS = [
   {
-    icon: ShieldCheck,
-    title: "On-device AES-256 encrypted vault",
-    badge: "At-rest isolation",
-    body: "All discovered signals, verified contacts, message drafts, and account tokens reside exclusively inside an encrypted store inside your user home directory. OS keychain protection guards mailbox passwords.",
+    icon: Lock,
+    code: "SEC-01",
+    title: "On-device AES-256 local vault",
+    desc: "Every lead, buying trigger, message draft, and inbox thread is committed directly to encrypted storage inside your user profile directory on macOS or Windows.",
   },
   {
-    icon: EyeOff,
-    title: "Strict zero telemetry boundary",
-    badge: "0 bytes outbound",
-    body: "KOVA includes no analytics trackers, crash-payload exfiltration, or remote prospect syncing. Your outbound campaigns and reply threads remain invisible to us.",
+    icon: ShieldCheck,
+    code: "SEC-02",
+    title: "Strict zero-telemetry boundary",
+    desc: "The desktop binary never emits product analytics, lead lists, or session cookies to remote collectors. Outbound network connections go strictly to targets you trigger or configure.",
   },
   {
     icon: KeyRound,
-    title: "Offline Ed25519 2-seat license",
-    badge: "Cryptographic verification",
-    body: "Your perpetual key verifies offline using embedded Ed25519 signatures bound to up to two workstation seats, removing recurring cloud auth dependencies.",
+    code: "SEC-03",
+    title: "Offline Ed25519 2-seat verification",
+    desc: "Licenses verify locally using asymmetric Ed25519 signatures bound to your machine fingerprint, keeping your two seats operational even during air-gapped work.",
   },
   {
-    icon: Archive,
-    title: "Signed OTA updates with pre-update vault backup",
-    badge: "Atomic rollback",
-    body: "Before applying any signed release delta, KOVA automatically creates a verified vault snapshot inside your local backups folder so data stays recoverable.",
+    icon: RefreshCw,
+    code: "SEC-04",
+    title: "Signed updates with vault snapshot",
+    desc: "Updates verify release hashes against our embedded public key and generate a timestamped backup of your encrypted vault before applying any binary replacement.",
   },
 ];
 
 export function SecurityPage() {
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-12 space-y-10">
-      <div className="max-w-2xl space-y-3">
-        <div className="text-xs font-medium text-[#059669]">Security architecture</div>
-        <h1 className="font-display-glass font-semibold text-4xl tracking-[-0.03em] text-[#0F172A]">
-          Engineered so your data never crosses a wire you do not own
-        </h1>
-        <p className="text-sm sm:text-base text-[#475569] leading-relaxed">
-          Every storage, licensing, and update boundary is verifiable directly on your workstation.
+    <div className="mx-auto max-w-[1280px] px-5 sm:px-8 pt-10 pb-20 space-y-14">
+      <div className="border-b border-[#0B0F12]/10 pb-10 space-y-4">
+        <div className="font-mono-tech text-[12px] text-[#047857]">Security architecture</div>
+        <KineticHeading
+          lines={["Built so your data never", "crosses a third-party server"]}
+          className="font-display-tide text-[40px] sm:text-[54px] font-medium leading-[1.04] text-[#0B0F12]"
+        />
+        <p className="text-[16px] text-[#435058] max-w-2xl leading-relaxed">
+          KOVA eliminates multi-tenant data exposure by keeping storage, enrichment, verification, and message dispatch inside the local workstation process.
         </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {PILLARS.map((item) => {
-          const Icon = item.icon;
+        {PILLARS.map((pillar) => {
+          const Icon = pillar.icon;
           return (
-            <div key={item.title} className="liquid-glass rounded-3xl p-7 space-y-3">
+            <RevealSection
+              key={pillar.code}
+              className="tide-glass rounded-[18px] border border-[#0B0F12]/10 p-7 sm:p-8 space-y-4"
+            >
               <div className="flex items-center justify-between">
-                <Icon className="w-5 h-5 text-[#059669]" />
-                <span className="rounded-full bg-[#059669]/10 text-[#059669] px-2.5 py-0.5 text-[11px] font-medium">
-                  {item.badge}
-                </span>
+                <div className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-[#0B0F12]/10 bg-white">
+                  <Icon className="w-4 h-4 text-[#047857]" />
+                </div>
+                <span className="font-mono-tech text-[12px] text-[#7C8B94]">{pillar.code}</span>
               </div>
-              <h2 className="font-display-glass font-semibold text-xl text-[#0F172A]">{item.title}</h2>
-              <p className="text-sm text-[#475569] leading-relaxed">{item.body}</p>
-            </div>
+              <h2 className="font-display-tide text-[22px] font-medium text-[#0B0F12]">{pillar.title}</h2>
+              <p className="text-[14px] leading-relaxed text-[#435058]">{pillar.desc}</p>
+            </RevealSection>
           );
         })}
       </div>
 
-      <div className="liquid-glass rounded-3xl p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="font-display-glass font-semibold text-base text-[#0F172A]">
-            Prompt-injection sanitization before drafting
-          </div>
-          <p className="text-xs text-[#475569]">
-            Hidden instructions embedded on third-party websites are stripped cleanly before local message drafting.
-          </p>
+      <RevealSection className="tide-dark-panel rounded-[20px] p-8 sm:p-10 text-white space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
+          <h3 className="font-display-tide text-[20px] font-medium">Process isolation verification</h3>
+          <span className="font-mono-tech text-[12px] text-[#10B981]">Loopback only · 127.0.0.1:8742</span>
         </div>
-        <span className="font-mono-tech text-xs text-[#059669] shrink-0">Active by default</span>
-      </div>
+        <AsciiSignalMatrix variant="boundary" dark />
+      </RevealSection>
     </div>
   );
 }

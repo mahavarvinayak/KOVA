@@ -1,58 +1,52 @@
-const DATA_ROWS = [
-  ["Prospect lists & buying signals", "Encrypted vault on your local drive", "Never"],
-  ["Verified emails & DNS checks", "Local contact store inside ~/.kova/", "Never"],
-  ["Email app passwords & tokens", "macOS Keychain or Windows DPAPI", "Never"],
-  ["LinkedIn desktop browser session", "Isolated local profile folder", "Never"],
-  ["Message drafts & reply logs", "On-device history only", "Never"],
+import { KineticHeading, RevealSection } from "../components/MotionPrimitives";
+
+const GUARANTEES = [
+  {
+    heading: "Zero telemetry collection",
+    detail:
+      "We do not operate analytics collectors, crash beacons with lead payloads, or usage telemetry servers. Once installed, your workstation does not ping external vendor analytics.",
+  },
+  {
+    heading: "Zero lead & email harvesting",
+    detail:
+      "Your discovered companies, verified addresses, email drafts, and inbox replies are stored locally on your machine. We cannot inspect, sell, or train on your outreach pipeline.",
+  },
+  {
+    heading: "Direct session ownership",
+    detail:
+      "Your SMTP credentials, IMAP credentials, and browser session states reside exclusively on your workstation filesystem under OS-level permissions.",
+  },
+  {
+    heading: "Clean offline uninstall",
+    detail:
+      "Removing the application binary and deleting your local .kova directory removes every operational database, runtime module, and backup snapshot cleanly.",
+  },
 ];
 
 export function PrivacyPage() {
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-12 space-y-10">
-      <div className="max-w-2xl space-y-3">
-        <div className="text-xs font-medium text-[#059669]">Plain-English privacy guarantee</div>
-        <h1 className="font-display-glass font-semibold text-4xl tracking-[-0.03em] text-[#0F172A]">
-          We never see your leads, emails, or LinkedIn sessions because they never leave your computer
-        </h1>
-        <p className="text-sm sm:text-base text-[#475569] leading-relaxed">
-          KOVA operates with no central customer database. Because signal discovery, inbox verification, and message
-          dispatch run natively on your hardware, there is nothing hosted on our side to inspect, sell, or leak.
+    <div className="mx-auto max-w-[1280px] px-5 sm:px-8 pt-10 pb-20 space-y-14">
+      <div className="border-b border-[#0B0F12]/10 pb-10 space-y-4">
+        <div className="font-mono-tech text-[12px] text-[#047857]">Zero-Telemetry Guarantee</div>
+        <KineticHeading
+          lines={["We never see your leads,", "emails, or sessions"]}
+          className="font-display-tide text-[40px] sm:text-[54px] font-medium leading-[1.04] text-[#0B0F12]"
+        />
+        <p className="text-[16px] text-[#435058] max-w-2xl leading-relaxed">
+          We never see your leads, emails, or LinkedIn sessions because they never leave your computer. Privacy in KOVA is a local architectural boundary, not just a policy document.
         </p>
       </div>
 
-      <div className="liquid-glass rounded-3xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-900/8 flex items-center justify-between text-xs font-medium text-[#475569]">
-          <span>Data handling boundary</span>
-          <span className="font-mono-tech text-[#059669]">Zero telemetry verified</span>
-        </div>
-        <div className="divide-y divide-slate-900/8 text-xs sm:text-sm">
-          {DATA_ROWS.map(([category, location, access]) => (
-            <div key={category} className="px-6 py-4 grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
-              <div className="md:col-span-5 font-medium text-[#0F172A]">{category}</div>
-              <div className="md:col-span-5 text-[#475569]">{location}</div>
-              <div className="md:col-span-2 md:text-right font-mono-tech text-[#059669] font-medium">
-                {access}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="liquid-glass rounded-3xl p-7 grid grid-cols-1 md:grid-cols-2 gap-6 text-xs text-[#475569] leading-relaxed">
-        <div className="space-y-1.5">
-          <div className="font-medium text-sm text-[#0F172A]">License purchase records</div>
-          <p>
-            When purchasing the $1,499 perpetual license, we retain only your billing receipt and the public email used
-            to deliver your signed activation key.
-          </p>
-        </div>
-        <div className="space-y-1.5">
-          <div className="font-medium text-sm text-[#0F172A]">Optional update checks</div>
-          <p>
-            Checking for signed desktop updates sends a plain version manifest request with zero device tracking
-            identifiers or customer payload data.
-          </p>
-        </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {GUARANTEES.map((g) => (
+          <RevealSection
+            key={g.heading}
+            className="tide-glass rounded-[18px] border border-[#0B0F12]/10 p-7 sm:p-8 space-y-3"
+          >
+            <h2 className="font-display-tide text-[22px] font-medium text-[#0B0F12]">{g.heading}</h2>
+            <p className="text-[14px] leading-relaxed text-[#435058]">{g.detail}</p>
+          </RevealSection>
+        ))}
       </div>
     </div>
   );

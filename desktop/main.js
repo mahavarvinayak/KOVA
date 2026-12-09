@@ -11,7 +11,7 @@ const { autoUpdater } = require("electron-updater");
 let mainWindow = null;
 let tray = null;
 let backendProc = null;
-let activePort = 8420;
+let activePort = 8742;
 let lastStderr = "";
 
 // Prevent multiple zombie instances when user double-clicks KOVA.exe
@@ -78,7 +78,7 @@ function resolvePaths() {
   };
 }
 
-function findFreePort(preferred = 8420) {
+function findFreePort(preferred = 8742) {
   return new Promise((resolve) => {
     const srv = net.createServer();
     srv.once("error", () => {
@@ -293,7 +293,7 @@ async function createWindow() {
     }
   });
 
-  activePort = await findFreePort(8420);
+  activePort = await findFreePort(8742);
   try {
     await startSidecar(activePort);
     await mainWindow.loadURL(`http://127.0.0.1:${activePort}/app`);

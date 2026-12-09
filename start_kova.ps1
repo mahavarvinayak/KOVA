@@ -1,6 +1,6 @@
 param(
   [switch]$Desktop,
-  [int]$Port = 8420
+  [int]$Port = 8742
 )
 
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path

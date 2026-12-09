@@ -167,6 +167,45 @@ class IcpPatchReq(BaseModel):
     exclusion_domains: list[str] | None = None
     voice_tone: str | None = None
     onboarding_completed: bool | None = None
+    services: list[str] | None = None
+    primary_service: str | None = None
+    deal_value: str | None = None
+    value_prop: str | None = None
+    client_types: list[str] | None = None
+    buying_triggers: list[str] | None = None
+
+
+class ManualLeadReq(BaseModel):
+    full_name: str
+    title: str = ""
+    company_name: str
+    company_domain: str = ""
+    email: str = ""
+    proof_hook: str = "Added manually"
+    signal_source: str = "Manual Entry"
+    icp_score: int = 85
+
+
+class LeadPatchReq(BaseModel):
+    pinned: bool | None = None
+    stage: str | None = None
+
+
+class ReplyActionReq(BaseModel):
+    body: str = ""
+    resolved: bool | None = None
+
+
+class WorkdayPatchReq(BaseModel):
+    active: bool | None = None
+    days: list[str] | None = None
+    start_hour: str | None = None
+    end_hour: str | None = None
+    daily_email_cap: int | None = None
+    pause_on_sleep: bool | None = None
+    launch_at_login: bool | None = None
+    minimize_to_tray: bool | None = None
+    auto_backup_before_ota: bool | None = None
 
 
 class AlertsPatchReq(BaseModel):
@@ -256,7 +295,32 @@ def api_list_leads(stage: str | None = None, limit: int = 100) -> dict[str, Any]
     safe_limit = max(1, min(limit, 1000))
     with get_conn() as conn:
         items = list_leads(conn, stage=stage, limit=safe_limit)
-    return {"count": len(items), "leads": items}
+        flags = conn.execute(
+            "SELECT key, value FROM settings WHERE key LIKE 'pin_%' OR key LIKE 'reply_resolved_%'"
+        ).fetchall()
+    pinned_ids = [r["key"][4:] for r in flags if r["key"].startswith("pin_") and r["value"] == "true"]
+    resolved_ids = [r["key"][15:] for r in flags if r["key"].startswith("reply_resolved_") and r["value"] == "true"]
+    return {"count": len(items), "leads": items, "pinned_ids": pinned_ids, "resolved_ids": resolved_ids}
+
+
+@app.get("/api/leads/export")
+@app.get("/api/export.csv")
+def api_export_csv(stage: str | None = None) -> Response:
+    with get_conn() as conn:
+        csv_data = export_leads_csv(conn, stage=stage)
+    return Response(
+        content=csv_data,
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="kova_leads.csv"'},
+    )
+
+
+@app.post("/api/leads")
+def api_create_lead(req: ManualLeadReq) -> dict[str, Any]:
+    lead_id = upsert_signal_lead(None, req.model_dump())
+    with get_conn() as conn:
+        lead = get_lead(conn, lead_id)
+    return {"lead": lead}
 
 
 @app.get("/api/leads/{lead_id}")
@@ -266,6 +330,33 @@ def api_get_lead(lead_id: str) -> dict[str, Any]:
         if not lead:
             raise HTTPException(status_code=404, detail="Lead not found")
         return {"lead": lead, "mcp_payload": to_mcp_payload(lead)}
+
+
+@app.patch("/api/leads/{lead_id}")
+def api_patch_lead(lead_id: str, req: LeadPatchReq) -> dict[str, Any]:
+    with get_conn() as conn:
+        lead = get_lead(conn, lead_id)
+        if not lead:
+            raise HTTPException(status_code=404, detail="Lead not found")
+        if req.stage:
+            conn.execute("UPDATE leads SET stage = ? WHERE id = ?", (req.stage, lead_id))
+        if req.pinned is not None:
+            conn.execute(
+                "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
+                (f"pin_{lead_id}", "true" if req.pinned else "false"),
+            )
+        conn.commit()
+    return {"ok": True, "lead_id": lead_id}
+
+
+@app.delete("/api/leads/{lead_id}")
+def api_delete_lead(lead_id: str) -> dict[str, Any]:
+    with get_conn() as conn:
+        cur = conn.execute("DELETE FROM leads WHERE id = ?", (lead_id,))
+        conn.commit()
+        if cur.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Lead not found")
+    return {"deleted": True, "lead_id": lead_id}
 
 
 @app.post("/api/leads/import-csv")
@@ -325,6 +416,7 @@ def api_dns_audit(req: DnsAuditReq) -> dict[str, Any]:
         raise HTTPException(status_code=502, detail=f"DNS audit failed: {exc}") from exc
 
 
+@app.post("/api/outreach/check-slop")
 @app.post("/api/humanizer/check")
 def api_humanizer_check(req: HumanizerReq) -> dict[str, Any]:
     if req.auto_humanize:
@@ -400,23 +492,87 @@ def api_set_linkedin(req: LinkedInPolicyReq) -> dict[str, Any]:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
-@app.get("/api/export.csv")
-def api_export_csv(stage: str | None = None) -> Response:
-    with get_conn() as conn:
-        csv_data = export_leads_csv(conn, stage=stage)
-    return Response(
-        content=csv_data,
-        media_type="text/csv",
-        headers={"Content-Disposition": 'attachment; filename="kova_leads.csv"'},
-    )
+@app.get("/api/license/status")
+def api_license_status() -> dict[str, Any]:
+    return get_license_status()
 
 
+@app.post("/api/license/activate")
 @app.post("/api/ops/license")
 def api_activate_license(req: LicenseReq) -> dict[str, Any]:
     try:
         return save_license(req.token)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/license/deactivate")
+def api_deactivate_license() -> dict[str, Any]:
+    lic = resolve_kova_home() / "license.key"
+    if lic.exists():
+        lic.unlink()
+    return get_license_status()
+
+
+@app.get("/api/workday")
+def api_get_workday() -> dict[str, Any]:
+    default_wd = {
+        "active": True,
+        "days": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+        "start_hour": "09:00",
+        "end_hour": "18:00",
+        "daily_email_cap": 30,
+        "pause_on_sleep": True,
+        "launch_at_login": True,
+        "minimize_to_tray": True,
+        "auto_backup_before_ota": True,
+    }
+    with get_conn() as conn:
+        row = conn.execute("SELECT value FROM settings WHERE key = 'workday_config'").fetchone()
+    if row:
+        try:
+            return {**default_wd, **json.loads(row["value"])}
+        except Exception:
+            pass
+    return default_wd
+
+
+@app.post("/api/workday")
+def api_save_workday(req: WorkdayPatchReq) -> dict[str, Any]:
+    cur = api_get_workday()
+    updated = {**cur, **{k: v for k, v in req.model_dump().items() if v is not None}}
+    with get_conn() as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO settings (key, value) VALUES ('workday_config', ?)",
+            (json.dumps(updated),),
+        )
+        if req.daily_email_cap is not None:
+            conn.execute(
+                "INSERT OR REPLACE INTO settings (key, value) VALUES ('smtp_daily_domain_cap', ?)",
+                (str(int(req.daily_email_cap)),),
+            )
+        conn.commit()
+    return updated
+
+
+@app.post("/api/replies/{lead_id}")
+def api_reply_action(lead_id: str, req: ReplyActionReq) -> dict[str, Any]:
+    with get_conn() as conn:
+        lead = get_lead(conn, lead_id)
+        if not lead:
+            raise HTTPException(status_code=404, detail="Lead not found")
+        if req.resolved is not None:
+            conn.execute(
+                "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
+                (f"reply_resolved_{lead_id}", "true" if req.resolved else "false"),
+            )
+        if req.body.strip():
+            conn.execute(
+                "INSERT INTO events (lead_id, event_type, detail, created_at) VALUES (?, 'MANUAL_REPLY_SENT', ?, ?)",
+                (lead_id, json.dumps({"note": req.body.strip()[:240]}), lead.get("updated_at") or ""),
+            )
+        conn.commit()
+    return {"ok": True, "lead_id": lead_id}
 
 
 @app.post("/api/ops/backup")
@@ -563,12 +719,12 @@ async def mcp_rpc(payload: dict[str, Any]) -> dict[str, Any]:
 
 @app.get("/api/runtime/status")
 def api_runtime_status():
-    return get_local_runtime_status(KOVA_HOME)
+    return get_local_runtime_status(resolve_kova_home())
 
 
 @app.post("/api/runtime/provision")
 def api_runtime_provision(install_optional: bool = False):
-    return provision_local_engines(KOVA_HOME, install_optional=install_optional)
+    return provision_local_engines(resolve_kova_home(), install_optional=install_optional)
 
 
 FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"

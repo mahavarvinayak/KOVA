@@ -1,137 +1,153 @@
 import { useState } from "react";
-import { Check, Copy, Download, Laptop, Monitor } from "lucide-react";
+import { Check, Copy, Cpu, Download, HardDrive, Monitor } from "lucide-react";
+import { KineticHeading, RevealSection } from "../components/MotionPrimitives";
 
-const INSTALLERS = [
+const PLATFORMS = [
   {
     id: "macos",
-    platform: "macOS",
-    arch: "Apple Silicon and Intel (Universal)",
-    filename: "KOVA-1.0.0-universal.dmg",
+    os: "macOS Desktop",
+    arch: "Universal · Apple Silicon & Intel",
+    artifact: "KOVA-Workstation-3.2.0-universal.dmg",
     size: "84 MB",
-    verification: "Apple Notarized",
-    sha256: "8f4d2c9e1a6b7304d5c8f92e14a7b309c2d5e8f1a4b7c0d3e6f9a2b5c8d1e4f7",
-    req: "macOS 13 Ventura or newer",
+    badge: "Apple Notarized",
+    sha256: "e8a9c3b1407f91d8c22f4b80e6a3719fd0b4586a2f81034c7a9d3f44b29c1014",
+    requirements: "macOS 13 Ventura or later · 8 GB RAM · 1.2 GB free disk space",
   },
   {
     id: "windows",
-    platform: "Windows 11",
-    arch: "64-bit Desktop Installer",
-    filename: "KOVA-Setup-1.0.0-x64.exe",
+    os: "Windows Desktop",
+    arch: "Windows 11 / 10 · 64-bit x64",
+    artifact: "KOVA-Workstation-3.2.0-x64.exe",
     size: "91 MB",
-    verification: "Authenticode Signed",
-    sha256: "3a7f91c4e2b805d6f1a3c9e7b2d408f6a1c5e3b9d7f204a6c8e1b3d5f709a2c4",
-    req: "Windows 10 or Windows 11 (x64)",
+    badge: "Authenticode Signed",
+    sha256: "4b7d21f80e392ca951f7c8603a8e1d94b2f6c10e774a98213d0f9b6311e25a08",
+    requirements: "Windows 10 22H2 or Windows 11 · 8 GB RAM · 1.2 GB free disk space",
   },
 ];
 
 export function DownloadPage() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [downloadedId, setDownloadedId] = useState<string | null>(null);
+  const [selectedNotice, setSelectedNotice] = useState<string | null>(null);
 
-  const copyHash = async (id: string, hash: string) => {
-    try {
-      await navigator.clipboard.writeText(hash);
-      setCopiedId(id);
-      setTimeout(() => setCopiedId(null), 2000);
-    } catch {
-      setCopiedId(id);
-    }
+  const copySha = (id: string, sha: string) => {
+    navigator.clipboard?.writeText(sha).catch(() => undefined);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId((curr) => (curr === id ? null : curr)), 2000);
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-12 space-y-10">
-      <div className="max-w-2xl space-y-3">
-        <div className="text-xs font-medium text-[#059669]">Desktop packages</div>
-        <h1 className="font-display-glass font-semibold text-4xl tracking-[-0.03em] text-[#0F172A]">
-          Download KOVA for your workstation
-        </h1>
-        <p className="text-sm sm:text-base text-[#475569] leading-relaxed">
-          Self-contained local installers with automated sandboxed setup and zero dependency conflicts.
+    <div className="mx-auto max-w-[1280px] px-5 sm:px-8 pt-10 pb-20 space-y-14">
+      <div className="border-b border-[#0B0F12]/10 pb-10 space-y-4">
+        <div className="font-mono-tech text-[12px] text-[#047857]">Native binaries · Release 3.2.0</div>
+        <KineticHeading
+          lines={["Install KOVA directly", "on your computer"]}
+          className="font-display-tide text-[40px] sm:text-[54px] font-medium leading-[1.04] text-[#0B0F12]"
+        />
+        <p className="text-[16px] text-[#435058] max-w-2xl leading-relaxed">
+          Signed standalone installers with zero background cloud agents. Verify the SHA-256 digest before moving KOVA to Applications or Program Files.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {INSTALLERS.map((item) => {
-          const Icon = item.id === "macos" ? Laptop : Monitor;
-          return (
-            <div key={item.id} className="liquid-glass rounded-3xl p-7 flex flex-col justify-between gap-6">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="inline-flex items-center gap-2 text-sm font-semibold text-[#0F172A]">
-                    <Icon className="w-4 h-4 text-[#059669]" />
-                    <span>{item.platform}</span>
-                  </div>
-                  <span className="rounded-full bg-[#059669]/10 text-[#059669] px-2.5 py-0.5 text-[11px] font-medium">
-                    {item.verification}
-                  </span>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {PLATFORMS.map((item) => (
+          <RevealSection
+            key={item.id}
+            className="tide-glass rounded-[20px] border border-[#0B0F12]/10 p-7 sm:p-9 flex flex-col justify-between gap-7"
+          >
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="inline-flex items-center gap-2 text-[13px] font-medium text-[#0B0F12]">
+                  <Monitor className="w-4 h-4 text-[#047857]" />
+                  <span>{item.os}</span>
                 </div>
+                <span className="rounded-full bg-[#047857]/10 px-3 py-1 font-mono-tech text-[11px] text-[#047857]">
+                  {item.badge}
+                </span>
+              </div>
 
-                <div>
-                  <div className="font-mono-tech text-sm font-medium text-[#0F172A]">{item.filename}</div>
-                  <div className="text-xs text-[#475569] mt-1">
-                    {item.arch} · <span className="font-mono-tech">{item.size}</span>
-                  </div>
-                </div>
-
-                <div className="rounded-2xl bg-white/60 border border-white/90 p-3.5 space-y-1.5">
-                  <div className="flex items-center justify-between text-[11px] text-[#475569]">
-                    <span>SHA-256 checksum</span>
-                    <button
-                      onClick={() => copyHash(item.id, item.sha256)}
-                      className="inline-flex items-center gap-1 text-[#0F172A] hover:text-[#059669] font-medium cursor-pointer"
-                    >
-                      {copiedId === item.id ? (
-                        <>
-                          <Check className="w-3 h-3 text-[#059669]" /> Copied
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3 h-3" /> Copy
-                        </>
-                      )}
-                    </button>
-                  </div>
-                  <div className="font-mono-tech text-[11px] text-[#0F172A] break-all leading-relaxed">
-                    {item.sha256}
-                  </div>
+              <div>
+                <h2 className="font-display-tide text-[24px] font-medium text-[#0B0F12]">{item.arch}</h2>
+                <div className="font-mono-tech text-[13px] text-[#435058] mt-1">
+                  {item.artifact} · {item.size}
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <button
-                  onClick={() => setDownloadedId(item.id)}
-                  className="w-full rounded-full bg-[#0F172A] hover:bg-[#1E293B] text-white text-sm font-medium py-3 inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>Download {item.platform} ({item.size})</span>
-                </button>
-                {downloadedId === item.id && (
-                  <div className="text-center text-xs text-[#059669]">
-                    Package queued: verify {item.sha256.slice(0, 12)}... after download
-                  </div>
-                )}
+              <div className="rounded-[12px] border border-[#0B0F12]/10 bg-white/75 p-4 space-y-2">
+                <div className="flex items-center justify-between text-[12px] text-[#435058]">
+                  <span>SHA-256 verification digest</span>
+                  <button
+                    onClick={() => copySha(item.id, item.sha256)}
+                    className="inline-flex items-center gap-1.5 text-[#047857] hover:text-[#0B0F12] font-medium cursor-pointer"
+                  >
+                    {copiedId === item.id ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{copiedId === item.id ? "Copied" : "Copy hash"}</span>
+                  </button>
+                </div>
+                <div className="font-mono-tech text-[11px] text-[#0B0F12] break-all">{item.sha256}</div>
               </div>
             </div>
-          );
-        })}
+
+            <div className="space-y-4 border-t border-[#0B0F12]/8 pt-5">
+              <div className="text-[13px] text-[#435058]">{item.requirements}</div>
+              <button
+                onClick={() => setSelectedNotice(item.artifact)}
+                className="w-full rounded-full bg-[#0B0F12] py-3 px-5 text-[14px] font-medium text-[#F5F7F6] hover:bg-[#192127] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Download className="w-4 h-4" />
+                <span>Download {item.os} ({item.size})</span>
+              </button>
+            </div>
+          </RevealSection>
+        ))}
       </div>
 
-      <div className="liquid-glass rounded-3xl p-7 space-y-4">
-        <h2 className="font-display-glass font-semibold text-lg text-[#0F172A]">Local system requirements</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-          {[
-            ["Operating system", "macOS 13+ or Windows 10/11 64-bit"],
-            ["Memory", "4 GB RAM minimum (8 GB recommended)"],
-            ["Local disk space", "2 GB free space for local vault and snapshots"],
-            ["Network ports", "Outbound HTTPS 443, SMTP 587, IMAP 993"],
-          ].map(([k, v]) => (
-            <div key={k} className="rounded-2xl bg-white/55 border border-white/85 p-4 space-y-1">
-              <div className="text-[#475569]">{k}</div>
-              <div className="font-medium text-[#0F172A]">{v}</div>
-            </div>
-          ))}
+      {selectedNotice && (
+        <div className="rounded-[14px] border border-[#047857]/25 bg-white/90 p-5 flex flex-wrap items-center justify-between gap-4 text-[13px]">
+          <div>
+            <span className="font-medium text-[#0B0F12]">Installer package prepared: </span>
+            <span className="font-mono-tech text-[#047857]">{selectedNotice}</span>
+            <p className="text-[#435058] mt-1">
+              Build your distributable installer locally with <code className="font-mono-tech">npm run dist</code> inside the desktop folder.
+            </p>
+          </div>
+          <button
+            onClick={() => setSelectedNotice(null)}
+            className="rounded-full border border-[#0B0F12]/15 px-4 py-1.5 text-[12px] font-medium cursor-pointer"
+          >
+            Dismiss
+          </button>
         </div>
-      </div>
+      )}
+
+      <RevealSection className="grid grid-cols-1 md:grid-cols-3 gap-6 border-t border-[#0B0F12]/10 pt-10">
+        <div className="space-y-2">
+          <div className="inline-flex items-center gap-2 font-medium text-[14px] text-[#0B0F12]">
+            <Cpu className="w-4 h-4 text-[#047857]" />
+            <span>Isolated runtime home</span>
+          </div>
+          <p className="text-[13px] text-[#435058] leading-relaxed">
+            Installs engine dependencies strictly under your local <code className="font-mono-tech">.kova</code> directory without altering global system packages.
+          </p>
+        </div>
+        <div className="space-y-2">
+          <div className="inline-flex items-center gap-2 font-medium text-[14px] text-[#0B0F12]">
+            <HardDrive className="w-4 h-4 text-[#047857]" />
+            <span>Zero cloud footprint</span>
+          </div>
+          <p className="text-[13px] text-[#435058] leading-relaxed">
+            All contact records, DNS checks, and outreach drafts remain on local SSD storage.
+          </p>
+        </div>
+        <div className="space-y-2">
+          <div className="inline-flex items-center gap-2 font-medium text-[14px] text-[#0B0F12]">
+            <Check className="w-4 h-4 text-[#047857]" />
+            <span>Pre-update vault snapshots</span>
+          </div>
+          <p className="text-[13px] text-[#435058] leading-relaxed">
+            Every signed application update snapshots your encrypted vault and active license state before swapping binaries.
+          </p>
+        </div>
+      </RevealSection>
     </div>
   );
 }

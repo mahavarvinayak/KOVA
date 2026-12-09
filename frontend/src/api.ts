@@ -60,20 +60,22 @@ export interface LinkedInPolicy {
   risk_warning: string | null;
 }
 
+export interface LicenseStatus {
+  activated: boolean;
+  status: string;
+  holder: string | null;
+  plan: string;
+  seats?: number;
+  hardware_id?: string;
+  error?: string;
+}
+
 export interface HealthData {
   status: string;
   engine_version: string;
   kova_home: string;
   hardware_id: string;
-  license: {
-    activated: boolean;
-    status: string;
-    holder: string | null;
-    plan: string;
-    seats?: number;
-    hardware_id?: string;
-    error?: string;
-  };
+  license: LicenseStatus;
   linkedin: LinkedInPolicy;
   stage_counts: Record<string, number>;
   outbox_pending: number;
@@ -114,6 +116,12 @@ export interface IcpConfig {
   exclusion_domains: string[];
   voice_tone: string;
   onboarding_completed: boolean;
+  services?: string[];
+  primary_service?: string;
+  deal_value?: string;
+  value_prop?: string;
+  client_types?: string[];
+  buying_triggers?: string[];
 }
 
 export interface AlertsConfig {
@@ -122,6 +130,33 @@ export interface AlertsConfig {
   email_on_bounce_spike: boolean;
   morning_digest_email: boolean;
   alert_email: string;
+}
+
+export interface WorkdayConfig {
+  active: boolean;
+  days: string[];
+  start_hour: string;
+  end_hour: string;
+  daily_email_cap: number;
+  pause_on_sleep: boolean;
+  launch_at_login: boolean;
+  minimize_to_tray: boolean;
+  auto_backup_before_ota: boolean;
+}
+
+export interface RuntimeEngine {
+  id: string;
+  kind: string;
+  executable: string;
+  description: string;
+  available: boolean;
+  location: string | null;
+}
+
+export interface RuntimeStatusData {
+  ready_count: number;
+  total_count: number;
+  engines: RuntimeEngine[];
 }
 
 export interface ConnectionsStatus {
@@ -140,7 +175,15 @@ export interface ConnectionsStatus {
   };
 }
 
-async function req<T>(url: string, init?: RequestInit): Promise<T> {
+// Connect seamlessly to local FastAPI on port 8742 (or current origin if served directly)
+export const API_BASE =
+  typeof window !== "undefined" &&
+  (window.location.port === "8742" || window.location.port === "8420")
+    ? ""
+    : "http://127.0.0.1:8742";
+
+async function req<T>(path: string, init?: RequestInit): Promise<T> {
+  const url = `${API_BASE}${path}`;
   const res = await fetch(url, {
     headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
     ...init,
@@ -161,6 +204,21 @@ export const api = {
   getAlerts: () => req<AlertsConfig>("/api/alerts"),
   saveAlerts: (patch: Partial<AlertsConfig>) =>
     req<AlertsConfig>("/api/alerts", { method: "POST", body: JSON.stringify(patch) }),
+  getWorkday: () => req<WorkdayConfig>("/api/workday"),
+  saveWorkday: (patch: Partial<WorkdayConfig>) =>
+    req<WorkdayConfig>("/api/workday", { method: "POST", body: JSON.stringify(patch) }),
+  getLicenseStatus: () => req<LicenseStatus>("/api/license/status"),
+  activateLicense: (token: string) =>
+    req<LicenseStatus>("/api/license/activate", {
+      method: "POST",
+      body: JSON.stringify({ token }),
+    }),
+  deactivateLicense: () => req<LicenseStatus>("/api/license/deactivate", { method: "POST" }),
+  getRuntimeStatus: () => req<RuntimeStatusData>("/api/runtime/status"),
+  provisionRuntimes: (installOptional = false) =>
+    req<Record<string, unknown>>(`/api/runtime/provision?install_optional=${installOptional}`, {
+      method: "POST",
+    }),
   getConnections: () => req<ConnectionsStatus>("/api/connections"),
   connectLinkedIn: (accountLabel = "Workstation LinkedIn Session") =>
     req<ConnectionsStatus["linkedin"]>("/api/connections/linkedin/connect", {
@@ -178,7 +236,21 @@ export const api = {
       { method: "POST", body: JSON.stringify({ api_key, connected_email, provider }) }
     ),
   listLeads: (stage?: string) =>
-    req<{ count: number; leads: Lead[] }>(stage ? `/api/leads?stage=${encodeURIComponent(stage)}` : "/api/leads"),
+    req<{ count: number; leads: Lead[]; pinned_ids?: string[]; resolved_ids?: string[] }>(
+      stage ? `/api/leads?stage=${encodeURIComponent(stage)}` : "/api/leads"
+    ),
+  createLead: (payload: {
+    full_name: string;
+    title: string;
+    company_name: string;
+    company_domain: string;
+    email: string;
+    proof_hook: string;
+    icp_score?: number;
+  }) => req<{ lead: Lead }>("/api/leads", { method: "POST", body: JSON.stringify(payload) }),
+  patchLead: (id: string, patch: { pinned?: boolean; stage?: string }) =>
+    req<{ ok: boolean }>(`/api/leads/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
+  deleteLead: (id: string) => req<{ deleted: boolean }>(`/api/leads/${id}`, { method: "DELETE" }),
   getLead: (id: string) => req<{ lead: Lead; mcp_payload: Record<string, unknown> }>(`/api/leads/${id}`),
   importCsv: (csv_text: string) =>
     req<{ imported_count: number; updated_count?: number; lead_ids: string[] }>("/api/leads/import-csv", {
@@ -200,6 +272,11 @@ export const api = {
       "/api/dns/audit",
       { method: "POST", body: JSON.stringify({ domain }) }
     ),
+  checkSlop: (subject: string, body: string, auto_humanize = false) =>
+    req<{ human_score: number; passed: boolean; slop_flags: string[]; verdict: string; subject?: string; body?: string }>(
+      "/api/outreach/check-slop",
+      { method: "POST", body: JSON.stringify({ subject, body, auto_humanize }) }
+    ),
   checkHumanizer: (subject: string, body: string, auto_humanize = false) =>
     req<{ human_score: number; passed: boolean; slop_flags: string[]; verdict: string; subject?: string; body?: string }>(
       "/api/humanizer/check",
@@ -218,13 +295,10 @@ export const api = {
       method: "POST",
       body: JSON.stringify(smtp),
     }),
+  replyAction: (leadId: string, patch: { body?: string; resolved?: boolean }) =>
+    req<{ ok: boolean }>(`/api/replies/${leadId}`, { method: "POST", body: JSON.stringify(patch) }),
   setLinkedInPolicy: (body: { mode?: string; preset?: string; custom_limit?: number; clear_breaker?: boolean }) =>
     req<LinkedInPolicy>("/api/settings/linkedin", { method: "POST", body: JSON.stringify(body) }),
-  activateLicense: (token: string) =>
-    req<{ activated: boolean; status: string; holder: string; plan: string }>("/api/ops/license", {
-      method: "POST",
-      body: JSON.stringify({ token }),
-    }),
   createBackup: () =>
     req<{ snapshot_dir: string; created_at: string; files: Record<string, string> }>("/api/ops/backup", {
       method: "POST",
